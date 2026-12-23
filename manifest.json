@@ -9,8 +9,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "theme_color": "#0b0f0e",
-  "background_color": "#0b0f0e",
+  "theme_color": "#0a0f0c",
+  "background_color": "#0a0f0c",
   "categories": ["business", "productivity", "shopping"],
   "icons": [
     {

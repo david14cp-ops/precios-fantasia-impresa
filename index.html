@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#0b0f0e">
+  <meta name="theme-color" content="#0a0f0c">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Fantasía Impresa">
@@ -20,6 +20,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Supabase JS v2 (sincronización en la nube) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -110,6 +113,45 @@
             <input id="importInput" type="file" accept="application/json,.json" class="hidden">
           </label>
         </div>
+      </div>
+
+      <!-- Sync Status + Install App -->
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span
+            id="syncStatus"
+            role="status"
+            aria-live="polite"
+            title="Estado de sincronización con Supabase"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border bg-white/5 border-white/10 text-slate-300 text-[11px] font-semibold transition"
+          >
+            <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+            <span id="syncStatusText">Sin conexión</span>
+          </span>
+          <button
+            id="syncNowBtn"
+            type="button"
+            title="Forzar sincronización manual"
+            aria-label="Forzar sincronización manual"
+            class="p-1.5 rounded-xl bg-surface border border-white/10 hover:bg-surfaceHover text-forest-400 transition active:scale-95 disabled:cursor-wait"
+          >
+            <svg id="syncNowIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992V4.356M3.985 14.652H8.977v4.992M4.982 9.348a7.5 7.5 0 0112.364-2.806l3.669 3.148M19.018 14.652a7.5 7.5 0 01-12.364 2.806l-3.669-3.148"/>
+            </svg>
+          </button>
+        </div>
+
+        <button
+          id="installAppBtn"
+          type="button"
+          title="Instalar Fantasía Impresa como app"
+          class="hidden items-center gap-1.5 px-3.5 py-2 rounded-xl bg-forest-600 hover:bg-forest-500 active:scale-95 text-white text-xs font-bold shadow-lg shadow-black/40 border border-forest-400/30 transition shrink-0"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+          </svg>
+          <span>Instalar app</span>
+        </button>
       </div>
 
       <!-- Main Navigation Tabs -->
@@ -553,6 +595,7 @@
       } catch (err) {
         showToast('No se pudo guardar el catálogo', true);
       }
+      queueCloudPush();
     }
 
     function saveOrders() {
@@ -561,6 +604,215 @@
       } catch (err) {
         showToast('No se pudo guardar el pedido', true);
       }
+      queueCloudPush();
+    }
+
+    // ==================== SUPABASE SYNC ====================
+    // Credenciales fijas del proyecto (clave pública "publishable").
+    const SUPABASE_URL = 'https://jxsyiggiczduggrvilp.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_tE_yT7BOcYA4avK9MJTlcg_whUMvaDz';
+    const SUPABASE_TABLE = 'app_state';
+    const SUPABASE_STATE_ID = 'fantasia_impresa';
+    const PENDING_SYNC_KEY = 'fantasia_impresa_pending_sync_v1';
+
+    let supabaseClient = null;
+    let syncInFlight = false;
+    let syncQueued = false;
+    let pushTimer = null;
+    let localRevision = 0;
+
+    function getSupabaseClient() {
+      if (supabaseClient) return supabaseClient;
+      if (window.supabase && typeof window.supabase.createClient === 'function') {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+      return supabaseClient;
+    }
+
+    function isPendingSync() {
+      try {
+        return localStorage.getItem(PENDING_SYNC_KEY) === '1';
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function setPendingSync(pending) {
+      try {
+        if (pending) localStorage.setItem(PENDING_SYNC_KEY, '1');
+        else localStorage.removeItem(PENDING_SYNC_KEY);
+      } catch (err) {
+        // Sin localStorage no se puede persistir el estado pendiente
+      }
+    }
+
+    // status: 'synced' | 'offline' | 'error'
+    function setSyncStatus(status) {
+      const wrap = document.getElementById('syncStatus');
+      const text = document.getElementById('syncStatusText');
+      const dot = document.getElementById('syncDot');
+      if (!wrap || !text || !dot) return;
+
+      const styles = {
+        synced: {
+          wrap: 'bg-forest-500/15 border-forest-500/30 text-forest-400',
+          dot: 'bg-forest-400',
+          label: 'Sincronizado'
+        },
+        offline: {
+          wrap: 'bg-white/5 border-white/10 text-slate-300',
+          dot: 'bg-slate-400',
+          label: 'Sin conexión'
+        },
+        error: {
+          wrap: 'bg-rose-500/15 border-rose-500/30 text-rose-300',
+          dot: 'bg-rose-400',
+          label: 'Error'
+        }
+      };
+      const style = styles[status] || styles.offline;
+      wrap.className = `inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition ${style.wrap}`;
+      dot.className = `w-1.5 h-1.5 rounded-full ${style.dot}`;
+      text.textContent = style.label;
+    }
+
+    function setSyncBusy(busy) {
+      const btn = document.getElementById('syncNowBtn');
+      const icon = document.getElementById('syncNowIcon');
+      if (btn) {
+        btn.disabled = busy;
+        btn.classList.toggle('opacity-60', busy);
+      }
+      if (icon) icon.classList.toggle('animate-spin', busy);
+    }
+
+    async function upsertCloudState() {
+      const client = getSupabaseClient();
+      if (!client) throw new Error('Librería de Supabase no disponible');
+
+      // Instantánea para que el upsert sea consistente aunque haya más cambios durante la red.
+      const snapshot = JSON.parse(JSON.stringify({ models, orders }));
+      const { error } = await client
+        .from(SUPABASE_TABLE)
+        .upsert(
+          {
+            id: SUPABASE_STATE_ID,
+            data: snapshot,
+            updated_at: new Date().toISOString()
+          },
+          { onConflict: 'id' }
+        );
+      if (error) throw error;
+    }
+
+    function applyRemoteState(remoteData) {
+      if (!remoteData || typeof remoteData !== 'object') return false;
+      const hasModels = Array.isArray(remoteData.models);
+      const hasOrders = Array.isArray(remoteData.orders);
+      if (!hasModels && !hasOrders) return false;
+
+      if (hasModels) models = remoteData.models;
+      if (hasOrders) orders = remoteData.orders;
+
+      try {
+        localStorage.setItem(MODELS_KEY, JSON.stringify(models));
+        localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+      } catch (err) {
+        console.warn('No se pudo guardar en localStorage tras sincronizar:', err);
+      }
+
+      renderModels();
+      renderOrders();
+      return true;
+    }
+
+    // Devuelve 'pulled' | 'pushed' | 'stale'
+    async function fetchAndApplyCloudState() {
+      const client = getSupabaseClient();
+      if (!client) throw new Error('Librería de Supabase no disponible');
+
+      const { data, error } = await client
+        .from(SUPABASE_TABLE)
+        .select('id, data, updated_at')
+        .eq('id', SUPABASE_STATE_ID)
+        .maybeSingle();
+      if (error) throw error;
+
+      const revisionAtStart = localRevision;
+
+      // Si el usuario cambió datos locales mientras se consultaba, no pisar esos cambios.
+      if (isPendingSync()) return 'stale';
+
+      if (!data || !data.data) {
+        await upsertCloudState();
+        return localRevision === revisionAtStart ? 'pushed' : 'stale';
+      }
+
+      const applied = applyRemoteState(data.data);
+      if (!applied) {
+        await upsertCloudState();
+        return localRevision === revisionAtStart ? 'pushed' : 'stale';
+      }
+      return 'pulled';
+    }
+
+    async function syncWithSupabase() {
+      if (syncInFlight) {
+        syncQueued = true;
+        return;
+      }
+      syncInFlight = true;
+      setSyncBusy(true);
+
+      try {
+        if (!navigator.onLine) {
+          setSyncStatus('offline');
+          return;
+        }
+
+        // Si hay cambios locales pendientes se suben; si no, se trae la versión más reciente.
+        if (isPendingSync()) {
+          const revisionAtStart = localRevision;
+          await upsertCloudState();
+          if (localRevision === revisionAtStart) {
+            setPendingSync(false);
+          } else {
+            syncQueued = true;
+          }
+          setSyncStatus('synced');
+        } else {
+          const result = await fetchAndApplyCloudState();
+          if (result === 'stale') {
+            syncQueued = true;
+          } else {
+            setPendingSync(false);
+            setSyncStatus('synced');
+          }
+        }
+      } catch (err) {
+        console.warn('Error de sincronización con Supabase:', err);
+        setSyncStatus(navigator.onLine ? 'error' : 'offline');
+      } finally {
+        syncInFlight = false;
+        if (syncQueued) {
+          syncQueued = false;
+          syncWithSupabase();
+        } else {
+          setSyncBusy(false);
+        }
+      }
+    }
+
+    // Cada cambio local se guarda al instante en localStorage y se encola el upsert a Supabase.
+    function queueCloudPush() {
+      localRevision += 1;
+      setPendingSync(true);
+      if (!navigator.onLine) setSyncStatus('offline');
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(() => {
+        pushTimer = null;
+        syncWithSupabase();
+      }, 600);
     }
 
     // Toast
@@ -1138,9 +1390,26 @@
     loadData();
     renderModels();
     renderOrders();
+
+    // Sincronización: primero se pinta lo local (arriba) y luego se consulta Supabase.
+    document.getElementById('syncNowBtn').addEventListener('click', () => {
+      syncWithSupabase();
+    });
+    window.addEventListener('online', () => {
+      syncWithSupabase();
+    });
+    window.addEventListener('offline', () => {
+      setSyncStatus('offline');
+    });
+
+    if (navigator.onLine) {
+      syncWithSupabase();
+    } else {
+      setSyncStatus('offline');
+    }
   </script>
 
-  <!-- PWA: Registro del Service Worker (uso offline) -->
+  <!-- PWA: Registro del Service Worker (uso offline) e instalación -->
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
@@ -1149,6 +1418,79 @@
         });
       });
     }
+
+    // Botón "Instalar app": oculto por defecto, visible solo si el navegador lo permite.
+    (function initInstallPrompt() {
+      const installBtn = document.getElementById('installAppBtn');
+      if (!installBtn) return;
+
+      let deferredPrompt = null;
+
+      function inStandaloneMode() {
+        return (
+          window.matchMedia('(display-mode: standalone)').matches ||
+          window.matchMedia('(display-mode: fullscreen)').matches ||
+          window.navigator.standalone === true
+        );
+      }
+
+      function hideInstallButton() {
+        installBtn.classList.add('hidden');
+        installBtn.classList.remove('flex');
+      }
+
+      function showInstallButton() {
+        if (!deferredPrompt || inStandaloneMode()) return;
+        installBtn.classList.remove('hidden');
+        installBtn.classList.add('flex');
+      }
+
+      if (inStandaloneMode()) {
+        hideInstallButton();
+      }
+
+      window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        deferredPrompt = event;
+        showInstallButton();
+      });
+
+      installBtn.addEventListener('click', async () => {
+        if (!deferredPrompt) {
+          hideInstallButton();
+          return;
+        }
+        const promptEvent = deferredPrompt;
+        deferredPrompt = null;
+        hideInstallButton();
+
+        try {
+          promptEvent.prompt();
+          const choice = await promptEvent.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            hideInstallButton();
+          }
+        } catch (err) {
+          console.error('No se pudo mostrar el aviso de instalación:', err);
+        }
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        hideInstallButton();
+        if (typeof showToast === 'function') showToast('App instalada ✓');
+      });
+
+      const standaloneQuery = window.matchMedia('(display-mode: standalone)');
+      if (typeof standaloneQuery.addEventListener === 'function') {
+        standaloneQuery.addEventListener('change', (event) => {
+          if (event.matches) {
+            deferredPrompt = null;
+            hideInstallButton();
+          }
+        });
+      }
+    })();
   </script>
 </body>
 </html>
