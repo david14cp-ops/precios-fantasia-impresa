@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0b0f0e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fantasía Impresa">
+  <title>Fantasía Impresa — Catálogo y Pedidos 3D</title>
+
+  <!-- PWA: Manifest e íconos -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#0b0f0e',
+            surface: '#121816',
+            surfaceHover: '#19221f',
+            forest: {
+              400: '#34d399',
+              500: '#2e8b57',
+              600: '#1b5e3a',
+              700: '#154a2e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #0b0f0e;
+      color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-card {
+      animation: fadeUp 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col selection:bg-forest-500/30 selection:text-forest-400">
+
+  <!-- Sticky Top Header -->
+  <header class="sticky top-0 z-30 bg-obsidian/92 backdrop-blur-md border-b border-white/10">
+    <div class="max-w-3xl mx-auto px-4 pt-3.5 pb-3">
+      <!-- Brand + Backup Actions -->
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <!-- Custom 3D Cube Logo -->
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-forest-600 to-forest-400 flex items-center justify-center shadow-lg shadow-forest-500/20 shrink-0">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-tight truncate">Fantasía Impresa</h1>
+            <p class="text-[11px] text-slate-400 truncate">Precios y pedidos de impresión 3D</p>
+          </div>
+        </div>
+
+        <!-- Unified JSON Backup Buttons -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            id="exportBtn"
+            type="button"
+            title="Exportar respaldo JSON (Catálogo y Pedidos)"
+            class="px-2.5 py-2 rounded-xl bg-surface border border-white/10 hover:bg-surfaceHover text-slate-200 text-xs font-semibold transition flex items-center gap-1.5"
+          >
+            <svg class="w-4 h-4 text-forest-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+            </svg>
+            <span class="hidden sm:inline">Exportar</span>
+          </button>
+          <label
+            title="Importar respaldo JSON (Catálogo y Pedidos)"
+            class="px-2.5 py-2 rounded-xl bg-surface border border-white/10 hover:bg-surfaceHover text-slate-200 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+            </svg>
+            <span class="hidden sm:inline">Importar</span>
+            <input id="importInput" type="file" accept="application/json,.json" class="hidden">
+          </label>
+        </div>
+      </div>
+
+      <!-- Main Navigation Tabs -->
+      <nav class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-surface border border-white/10">
+        <button
+          id="tabCatalogo"
+          type="button"
+          onclick="switchTab('catalogo')"
+          class="py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-forest-600 text-white shadow-sm"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6z"/>
+          </svg>
+          <span>Catálogo</span>
+          <span id="catalogBadge" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-black/25 text-white">0</span>
+        </button>
+
+        <button
+          id="tabPedidos"
+          type="button"
+          onclick="switchTab('pedidos')"
+          class="py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-300 hover:text-white hover:bg-white/5"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z"/>
+          </svg>
+          <span>Pedidos</span>
+          <span id="ordersBadge" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-forest-400">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 pt-4 pb-28">
+
+    <!-- ==================== VIEW 1: CATÁLOGO ==================== -->
+    <section id="viewCatalogo" class="space-y-4">
+      <!-- Search Bar -->
+      <div class="relative">
+        <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+        </svg>
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="Buscar modelo (ej. Stand V60, Moka, Separador)..."
+          autocomplete="off"
+          class="w-full pl-11 pr-10 py-3.5 rounded-2xl bg-surface border border-white/10 text-white placeholder-slate-400 text-base focus:outline-none focus:ring-2 focus:ring-forest-400 focus:border-transparent transition"
+        >
+        <button
+          id="clearSearchBtn"
+          type="button"
+          aria-label="Limpiar búsqueda"
+          class="hidden absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Models List -->
+      <div id="modelsList" class="grid grid-cols-1 gap-3.5"></div>
+
+      <!-- Empty Catalog State -->
+      <div id="emptyModelsState" class="hidden text-center py-14 px-4 rounded-3xl bg-surface/60 border border-dashed border-white/10">
+        <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-obsidian border border-white/10 flex items-center justify-center text-slate-500">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
+          </svg>
+        </div>
+        <h2 class="text-base font-bold text-white mb-1">No hay modelos para mostrar</h2>
+        <p class="text-sm text-slate-400 max-w-xs mx-auto mb-4">Prueba otra búsqueda o agrega un nuevo modelo al catálogo.</p>
+        <button type="button" onclick="openModelModal()" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-forest-600 hover:bg-forest-500 text-white font-semibold text-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+          </svg>
+          Agregar modelo
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: PEDIDOS ==================== -->
+    <section id="viewPedidos" class="hidden space-y-4">
+      <!-- Quick Summary Cards -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="rounded-2xl bg-surface border border-white/10 p-3">
+          <span class="block text-[11px] text-slate-400 font-medium">Pendientes</span>
+          <span id="summaryPendingCount" class="block text-xl font-extrabold text-amber-300 mt-0.5">0</span>
+        </div>
+        <div class="rounded-2xl bg-surface border border-white/10 p-3">
+          <span class="block text-[11px] text-slate-400 font-medium">Por cobrar</span>
+          <span id="summaryPendingTotal" class="block text-sm sm:text-base font-extrabold text-white mt-1 truncate">$0</span>
+        </div>
+        <div class="rounded-2xl bg-surface border border-white/10 p-3">
+          <span class="block text-[11px] text-slate-400 font-medium">Ganancia total</span>
+          <span id="summaryTotalProfit" class="block text-sm sm:text-base font-extrabold text-forest-400 mt-1 truncate">$0</span>
+        </div>
+      </div>
+
+      <!-- Filter Pills for Orders -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <button data-order-filter="Todos" class="order-filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition bg-forest-600 text-white">Todos</button>
+        <button data-order-filter="Pendiente" class="order-filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition bg-surface text-slate-300 border border-white/10 hover:bg-surfaceHover">Pendientes</button>
+        <button data-order-filter="Entregado" class="order-filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition bg-surface text-slate-300 border border-white/10 hover:bg-surfaceHover">Entregados</button>
+      </div>
+
+      <!-- Orders History List -->
+      <div id="ordersList" class="grid grid-cols-1 gap-3.5"></div>
+
+      <!-- Empty Orders State -->
+      <div id="emptyOrdersState" class="hidden text-center py-14 px-4 rounded-3xl bg-surface/60 border border-dashed border-white/10">
+        <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-obsidian border border-white/10 flex items-center justify-center text-slate-500">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z"/>
+          </svg>
+        </div>
+        <h2 class="text-base font-bold text-white mb-1">Aún no hay pedidos</h2>
+        <p class="text-sm text-slate-400 max-w-xs mx-auto mb-4">Crea un pedido para sumar cantidades, costo de material y total a cobrar.</p>
+        <button type="button" onclick="openOrderModal()" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-forest-600 hover:bg-forest-500 text-white font-semibold text-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+          </svg>
+          Crear primer pedido
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Action Button (Context-aware) -->
+  <button
+    id="mainFab"
+    type="button"
+    onclick="handleFabClick()"
+    class="fixed bottom-5 right-5 z-20 flex items-center gap-2 px-5 py-4 rounded-2xl bg-forest-600 hover:bg-forest-500 active:scale-95 text-white font-bold text-base shadow-xl shadow-black/60 border border-forest-400/30 transition"
+  >
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+    </svg>
+    <span id="mainFabLabel">Nuevo modelo</span>
+  </button>
+
+  <!-- ==================== MODAL: ADD / EDIT MODEL ==================== -->
+  <div id="modelModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/75 backdrop-blur-sm" onclick="closeModelModal()"></div>
+    <div class="relative z-10 min-h-full flex items-end sm:items-center justify-center p-0 sm:p-4 pointer-events-none">
+      <div class="w-full sm:max-w-md bg-surface border-t sm:border border-white/10 rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl pointer-events-auto max-h-[92vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="modelModalTitle" class="text-xl font-bold text-white">Nuevo modelo</h2>
+          <button type="button" onclick="closeModelModal()" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition" aria-label="Cerrar">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <form id="modelForm" class="space-y-4">
+          <input type="hidden" id="modelId">
+
+          <div>
+            <label for="modelName" class="block text-sm font-semibold text-slate-300 mb-1.5">Nombre del modelo *</label>
+            <input
+              id="modelName"
+              type="text"
+              required
+              placeholder="Ej. Stand V60, Portafiltro Moka"
+              class="w-full px-4 py-3 rounded-xl bg-obsidian border border-white/10 text-white placeholder-slate-500 text-base focus:outline-none focus:ring-2 focus:ring-forest-400"
+            >
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="modelCost" class="block text-sm font-semibold text-slate-300 mb-1.5">Costo material *</label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-semibold">$</span>
+                <input
+                  id="modelCost"
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  step="100"
+                  required
+                  placeholder="5000"
+                  class="w-full pl-8 pr-3 py-3 rounded-xl bg-obsidian border border-white/10 text-white placeholder-slate-500 text-base focus:outline-none focus:ring-2 focus:ring-forest-400"
+                >
+              </div>
+            </div>
+            <div>
+              <label for="modelPrice" class="block text-sm font-semibold text-slate-300 mb-1.5">Precio de venta *</label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-forest-400 font-semibold">$</span>
+                <input
+                  id="modelPrice"
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  step="100"
+                  required
+                  placeholder="22000"
+                  class="w-full pl-8 pr-3 py-3 rounded-xl bg-obsidian border border-forest-500/40 text-white placeholder-slate-500 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-forest-400"
+                >
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Profit Preview -->
+          <div class="p-3.5 rounded-2xl bg-obsidian border border-white/10 flex items-center justify-between">
+            <div>
+              <span class="block text-xs text-slate-400">Ganancia neta estimada</span>
+              <span id="modelPreviewProfit" class="block text-lg font-extrabold text-forest-400">$0</span>
+            </div>
+            <div class="text-right">
+              <span class="block text-xs text-slate-400">Margen</span>
+              <span id="modelPreviewMargin" class="block text-base font-bold text-emerald-300">0%</span>
+            </div>
+          </div>
+
+          <div>
+            <label for="modelNotes" class="block text-sm font-semibold text-slate-300 mb-1.5">Notas (opcional)</label>
+            <textarea
+              id="modelNotes"
+              rows="2"
+              placeholder="Ej. PETG negro, 48g, 2h 15m"
+              class="w-full px-4 py-3 rounded-xl bg-obsidian border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400 resize-none"
+            ></textarea>
+          </div>
+
+          <div class="flex items-center gap-3 pt-1">
+            <button type="button" onclick="closeModelModal()" class="w-1/3 py-3.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 font-semibold text-sm transition">
+              Cancelar
+            </button>
+            <button type="submit" class="w-2/3 py-3.5 rounded-xl bg-forest-600 hover:bg-forest-500 text-white font-bold text-base transition">
+              Guardar modelo
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: NEW ORDER ==================== -->
+  <div id="orderModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/75 backdrop-blur-sm" onclick="closeOrderModal()"></div>
+    <div class="relative z-10 min-h-full flex items-end sm:items-center justify-center p-0 sm:p-4 pointer-events-none">
+      <div class="w-full sm:max-w-lg bg-surface border-t sm:border border-white/10 rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl pointer-events-auto max-h-[94vh] flex flex-col">
+        <div class="flex items-center justify-between mb-4 shrink-0">
+          <h2 class="text-xl font-bold text-white">Nuevo pedido</h2>
+          <button type="button" onclick="closeOrderModal()" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition" aria-label="Cerrar">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <form id="orderForm" class="space-y-4 overflow-y-auto pr-0.5 flex-1">
+          <div>
+            <label for="orderCustomer" class="block text-sm font-semibold text-slate-300 mb-1.5">Nombre del cliente *</label>
+            <input
+              id="orderCustomer"
+              type="text"
+              required
+              placeholder="Ej. Laura Gómez"
+              class="w-full px-4 py-3 rounded-xl bg-obsidian border border-white/10 text-white placeholder-slate-500 text-base focus:outline-none focus:ring-2 focus:ring-forest-400"
+            >
+          </div>
+
+          <!-- Model Selector -->
+          <div class="p-3.5 rounded-2xl bg-obsidian border border-white/10 space-y-3">
+            <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Añadir modelos del catálogo</span>
+            <div class="flex items-center gap-2">
+              <select
+                id="orderModelSelect"
+                class="flex-1 min-w-0 px-3 py-3 rounded-xl bg-surface border border-white/10 text-white text-sm focus:outline-none focus:ring-2 focus:ring-forest-400"
+              ></select>
+              <button
+                type="button"
+                onclick="addSelectedModelToOrder()"
+                class="px-4 py-3 rounded-xl bg-forest-600 hover:bg-forest-500 text-white font-bold text-sm shrink-0 transition"
+              >
+                + Añadir
+              </button>
+            </div>
+
+            <!-- Selected Items List -->
+            <div id="orderItemsContainer" class="space-y-2 pt-1"></div>
+          </div>
+
+          <div>
+            <label for="orderNotes" class="block text-sm font-semibold text-slate-300 mb-1.5">Notas del pedido (opcional)</label>
+            <textarea
+              id="orderNotes"
+              rows="2"
+              placeholder="Ej. Entregar el viernes, color negro mate"
+              class="w-full px-4 py-3 rounded-xl bg-obsidian border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400 resize-none"
+            ></textarea>
+          </div>
+
+          <!-- Live Order Totals -->
+          <div class="grid grid-cols-3 gap-2 p-3.5 rounded-2xl bg-obsidian border border-forest-500/30">
+            <div>
+              <span class="block text-[11px] text-slate-400">Material</span>
+              <span id="orderTotalCost" class="block text-sm sm:text-base font-bold text-slate-200 mt-0.5">$0</span>
+            </div>
+            <div class="text-center border-x border-white/10 px-1">
+              <span class="block text-[11px] text-slate-400">A cobrar</span>
+              <span id="orderTotalPrice" class="block text-sm sm:text-base font-extrabold text-forest-400 mt-0.5">$0</span>
+            </div>
+            <div class="text-right">
+              <span class="block text-[11px] text-slate-400">Ganancia</span>
+              <span id="orderTotalProfit" class="block text-sm sm:text-base font-bold text-emerald-300 mt-0.5">$0</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 pt-1">
+            <button type="button" onclick="closeOrderModal()" class="w-1/3 py-3.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 font-semibold text-sm transition">
+              Cancelar
+            </button>
+            <button type="submit" class="w-2/3 py-3.5 rounded-xl bg-forest-600 hover:bg-forest-500 text-white font-bold text-base transition">
+              Guardar pedido
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DELETE CONFIRMATION ==================== -->
+  <div id="deleteModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/75 backdrop-blur-sm" onclick="closeDeleteModal()"></div>
+    <div class="relative z-10 min-h-full flex items-center justify-center p-4">
+      <div class="w-full max-w-sm bg-surface border border-white/10 rounded-3xl p-6 shadow-2xl text-center">
+        <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-rose-500/15 text-rose-400 flex items-center justify-center">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+          </svg>
+        </div>
+        <h3 id="deleteModalTitle" class="text-lg font-bold text-white mb-1">¿Eliminar elemento?</h3>
+        <p id="deleteModalText" class="text-sm text-slate-400 mb-5">Esta acción no se puede deshacer.</p>
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="closeDeleteModal()" class="flex-1 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 font-semibold text-sm transition">
+            Cancelar
+          </button>
+          <button id="confirmDeleteBtn" type="button" class="flex-1 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm transition">
+            Eliminar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-full bg-forest-600 text-white text-sm font-semibold shadow-xl border border-forest-400/30 whitespace-nowrap"></div>
+
+  <script>
+    const MODELS_KEY = 'fantasia_impresa_models_v2';
+    const ORDERS_KEY = 'fantasia_impresa_orders_v2';
+
+    const DEFAULT_MODELS = [
+      {
+        id: 'fi-v60',
+        name: 'Stand V60',
+        cost: 5200,
+        price: 22000,
+        notes: 'PETG negro mate • 48g • 2h 15m'
+      },
+      {
+        id: 'fi-moka',
+        name: 'Portafiltro Moka',
+        cost: 3800,
+        price: 18000,
+        notes: 'PLA+ gris grafito • 32g • 1h 20m'
+      },
+      {
+        id: 'fi-separador',
+        name: 'Separador de libros',
+        cost: 1900,
+        price: 12000,
+        notes: 'PLA bicolor negro/dorado • 14g • 45m'
+      }
+    ];
+
+    let models = [];
+    let orders = [];
+    let activeTab = 'catalogo';
+    let searchQuery = '';
+    let orderFilter = 'Todos';
+    let draftOrderItems = [];
+    let pendingDelete = { type: null, id: null };
+
+    // Colombian Peso (COP) formatter without decimals
+    const copFormatter = new Intl.NumberFormat('es-CO', {
+      style: 'currency',
+      currency: 'COP',
+      maximumFractionDigits: 0,
+      minimumFractionDigits: 0
+    });
+
+    function formatCOP(value) {
+      return copFormatter.format(Number(value) || 0).replace(/\s/g, '');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Load & Save
+    function loadData() {
+      try {
+        const rawModels = localStorage.getItem(MODELS_KEY);
+        if (rawModels) {
+          const parsed = JSON.parse(rawModels);
+          models = Array.isArray(parsed) ? parsed : [...DEFAULT_MODELS];
+        } else {
+          models = [...DEFAULT_MODELS];
+          localStorage.setItem(MODELS_KEY, JSON.stringify(models));
+        }
+
+        const rawOrders = localStorage.getItem(ORDERS_KEY);
+        if (rawOrders) {
+          const parsed = JSON.parse(rawOrders);
+          orders = Array.isArray(parsed) ? parsed : [];
+        } else {
+          orders = [];
+        }
+      } catch (err) {
+        console.error('Error al cargar datos:', err);
+        models = [...DEFAULT_MODELS];
+        orders = [];
+      }
+    }
+
+    function saveModels() {
+      try {
+        localStorage.setItem(MODELS_KEY, JSON.stringify(models));
+      } catch (err) {
+        showToast('No se pudo guardar el catálogo', true);
+      }
+    }
+
+    function saveOrders() {
+      try {
+        localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+      } catch (err) {
+        showToast('No se pudo guardar el pedido', true);
+      }
+    }
+
+    // Toast
+    let toastTimer = null;
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full text-white text-sm font-semibold shadow-xl border whitespace-nowrap ${
+        isError ? 'bg-rose-600 border-rose-400/30' : 'bg-forest-600 border-forest-400/30'
+      }`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    // Tabs Navigation
+    function switchTab(tab) {
+      activeTab = tab;
+      const isCatalog = tab === 'catalogo';
+
+      document.getElementById('viewCatalogo').classList.toggle('hidden', !isCatalog);
+      document.getElementById('viewPedidos').classList.toggle('hidden', isCatalog);
+
+      document.getElementById('tabCatalogo').className = isCatalog
+        ? 'py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-forest-600 text-white shadow-sm'
+        : 'py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-300 hover:text-white hover:bg-white/5';
+
+      document.getElementById('tabPedidos').className = !isCatalog
+        ? 'py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-forest-600 text-white shadow-sm'
+        : 'py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-300 hover:text-white hover:bg-white/5';
+
+      document.getElementById('mainFabLabel').textContent = isCatalog ? 'Nuevo modelo' : 'Nuevo pedido';
+    }
+
+    function handleFabClick() {
+      if (activeTab === 'catalogo') {
+        openModelModal();
+      } else {
+        openOrderModal();
+      }
+    }
+
+    // ==================== RENDER: CATÁLOGO ====================
+    function renderModels() {
+      const listEl = document.getElementById('modelsList');
+      const emptyEl = document.getElementById('emptyModelsState');
+      document.getElementById('catalogBadge').textContent = models.length;
+
+      const query = searchQuery.trim().toLowerCase();
+      const filtered = models.filter((m) =>
+        !query ||
+        m.name.toLowerCase().includes(query) ||
+        (m.notes || '').toLowerCase().includes(query)
+      );
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      listEl.innerHTML = filtered.map((m) => {
+        const cost = Number(m.cost) || 0;
+        const price = Number(m.price) || 0;
+        const profit = price - cost;
+        const margin = price > 0 ? Math.round((profit / price) * 100) : 0;
+        const profitClass = profit >= 0 ? 'text-forest-400' : 'text-rose-400';
+
+        return `
+          <article class="animate-card rounded-2xl bg-surface border border-white/10 p-4 sm:p-5 hover:border-forest-500/40 transition">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <h3 class="text-lg font-bold text-white leading-snug break-words">${escapeHtml(m.name)}</h3>
+                <p class="text-xs text-slate-400 mt-1">${m.notes ? escapeHtml(m.notes) : '<span class="italic text-slate-500">Sin notas adicionales</span>'}</p>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="block text-[10px] uppercase tracking-wider font-semibold text-slate-400">Precio venta</span>
+                <span class="block text-2xl sm:text-3xl font-extrabold text-forest-400 leading-none mt-0.5">${formatCOP(price)}</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-white/10">
+              <div class="bg-obsidian rounded-xl px-3 py-2 border border-white/5">
+                <span class="block text-[11px] text-slate-400">Material</span>
+                <span class="block text-sm font-bold text-slate-200">${formatCOP(cost)}</span>
+              </div>
+              <div class="bg-obsidian rounded-xl px-3 py-2 border border-white/5">
+                <span class="block text-[11px] text-slate-400">Ganancia</span>
+                <span class="block text-sm font-bold ${profitClass}">${formatCOP(profit)}</span>
+              </div>
+              <div class="bg-obsidian rounded-xl px-3 py-2 border border-white/5">
+                <span class="block text-[11px] text-slate-400">Margen</span>
+                <span class="block text-sm font-bold text-emerald-300">${margin}%</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 mt-3.5">
+              <button
+                type="button"
+                onclick="openModelModal('${m.id}')"
+                class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 text-xs font-semibold border border-white/10 transition"
+              >
+                Editar
+              </button>
+              <button
+                type="button"
+                onclick="askDelete('model', '${m.id}')"
+                class="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-xs font-semibold border border-rose-500/20 transition"
+              >
+                Eliminar
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // Model Modal Controls
+    function updateModelPreview() {
+      const cost = Number(document.getElementById('modelCost').value) || 0;
+      const price = Number(document.getElementById('modelPrice').value) || 0;
+      const profit = price - cost;
+      const margin = price > 0 ? Math.round((profit / price) * 100) : 0;
+
+      const profitEl = document.getElementById('modelPreviewProfit');
+      profitEl.textContent = formatCOP(profit);
+      profitEl.className = `block text-lg font-extrabold ${profit >= 0 ? 'text-forest-400' : 'text-rose-400'}`;
+      document.getElementById('modelPreviewMargin').textContent = `${margin}%`;
+    }
+
+    function openModelModal(id = null) {
+      const form = document.getElementById('modelForm');
+      form.reset();
+
+      if (id) {
+        const m = models.find((item) => item.id === id);
+        if (!m) return;
+        document.getElementById('modelModalTitle').textContent = 'Editar modelo';
+        document.getElementById('modelId').value = m.id;
+        document.getElementById('modelName').value = m.name;
+        document.getElementById('modelCost').value = m.cost;
+        document.getElementById('modelPrice').value = m.price;
+        document.getElementById('modelNotes').value = m.notes || '';
+      } else {
+        document.getElementById('modelModalTitle').textContent = 'Nuevo modelo';
+        document.getElementById('modelId').value = '';
+      }
+
+      updateModelPreview();
+      document.getElementById('modelModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('modelName').focus(), 80);
+    }
+
+    function closeModelModal() {
+      document.getElementById('modelModal').classList.add('hidden');
+    }
+
+    document.getElementById('modelForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('modelId').value.trim();
+      const name = document.getElementById('modelName').value.trim();
+      const cost = Math.max(0, Number(document.getElementById('modelCost').value) || 0);
+      const price = Math.max(0, Number(document.getElementById('modelPrice').value) || 0);
+      const notes = document.getElementById('modelNotes').value.trim();
+
+      if (!name) return;
+
+      if (id) {
+        const idx = models.findIndex((m) => m.id === id);
+        if (idx !== -1) {
+          models[idx] = { id, name, cost, price, notes };
+          showToast('Modelo actualizado');
+        }
+      } else {
+        models.unshift({ id: 'fi-m-' + Date.now(), name, cost, price, notes });
+        showToast('Modelo guardado');
+      }
+
+      saveModels();
+      renderModels();
+      closeModelModal();
+    });
+
+    // ==================== RENDER: PEDIDOS ====================
+    function renderOrders() {
+      const listEl = document.getElementById('ordersList');
+      const emptyEl = document.getElementById('emptyOrdersState');
+
+      const pendingOrders = orders.filter((o) => o.status === 'Pendiente');
+      const pendingTotal = pendingOrders.reduce((sum, o) => sum + (Number(o.totalPrice) || 0), 0);
+      const totalProfit = orders.reduce((sum, o) => sum + (Number(o.totalProfit) || 0), 0);
+
+      document.getElementById('ordersBadge').textContent = pendingOrders.length;
+      document.getElementById('summaryPendingCount').textContent = pendingOrders.length;
+      document.getElementById('summaryPendingTotal').textContent = formatCOP(pendingTotal);
+      document.getElementById('summaryTotalProfit').textContent = formatCOP(totalProfit);
+
+      const filtered = orders.filter((o) =>
+        orderFilter === 'Todos' || o.status === orderFilter
+      );
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      listEl.innerHTML = filtered.map((o) => {
+        const isDelivered = o.status === 'Entregado';
+        const statusBtnClass = isDelivered
+          ? 'bg-forest-500/20 text-forest-400 border-forest-500/30'
+          : 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+
+        const itemsHtml = (o.items || []).map((item) => `
+          <div class="flex items-center justify-between text-xs text-slate-300 py-0.5">
+            <span><strong class="text-white">${item.qty}x</strong> ${escapeHtml(item.name)}</span>
+            <span class="text-slate-400">${formatCOP(item.price * item.qty)}</span>
+          </div>
+        `).join('');
+
+        return `
+          <article class="animate-card rounded-2xl bg-surface border border-white/10 p-4 sm:p-5 transition">
+            <div class="flex items-start justify-between gap-3 mb-3">
+              <div class="min-w-0">
+                <h3 class="text-lg font-bold text-white leading-tight truncate">${escapeHtml(o.customer)}</h3>
+                <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(o.date)}</p>
+              </div>
+              <button
+                type="button"
+                onclick="toggleOrderStatus('${o.id}')"
+                title="Toca para cambiar estado"
+                class="px-3 py-1.5 rounded-full text-xs font-bold border transition active:scale-95 shrink-0 ${statusBtnClass}"
+              >
+                ${isDelivered ? 'Entregado ✓' : 'Pendiente'}
+              </button>
+            </div>
+
+            <!-- Items Breakdown -->
+            <div class="bg-obsidian rounded-xl px-3.5 py-2.5 border border-white/5 space-y-1">
+              ${itemsHtml}
+            </div>
+
+            ${o.notes ? `<p class="text-xs text-slate-400 mt-2.5 italic">“${escapeHtml(o.notes)}”</p>` : ''}
+
+            <!-- Totals -->
+            <div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-white/10">
+              <div>
+                <span class="block text-[11px] text-slate-400">Material</span>
+                <span class="block text-sm font-bold text-slate-200">${formatCOP(o.totalCost)}</span>
+              </div>
+              <div class="text-center">
+                <span class="block text-[11px] text-slate-400">A cobrar</span>
+                <span class="block text-sm font-extrabold text-forest-400">${formatCOP(o.totalPrice)}</span>
+              </div>
+              <div class="text-right">
+                <span class="block text-[11px] text-slate-400">Ganancia</span>
+                <span class="block text-sm font-bold text-emerald-300">${formatCOP(o.totalProfit)}</span>
+              </div>
+            </div>
+
+            <!-- Order Actions -->
+            <div class="flex items-center gap-2 mt-3.5">
+              <button
+                type="button"
+                onclick="copyOrderForWhatsApp('${o.id}')"
+                class="flex-1 py-2.5 px-3 rounded-xl bg-forest-600/20 hover:bg-forest-600/35 text-forest-400 border border-forest-500/30 text-xs font-bold transition flex items-center justify-center gap-1.5"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                </svg>
+                Copiar para WhatsApp
+              </button>
+              <button
+                type="button"
+                onclick="askDelete('order', '${o.id}')"
+                class="py-2.5 px-3.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 text-xs font-semibold transition"
+              >
+                Eliminar
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // Order Modal Controls
+    function openOrderModal() {
+      if (models.length === 0) {
+        showToast('Primero agrega al menos un modelo al catálogo', true);
+        switchTab('catalogo');
+        return;
+      }
+
+      document.getElementById('orderForm').reset();
+      draftOrderItems = [];
+
+      const select = document.getElementById('orderModelSelect');
+      select.innerHTML = models.map((m) =>
+        `<option value="${m.id}">${escapeHtml(m.name)} (${formatCOP(m.price)})</option>`
+      ).join('');
+
+      renderDraftOrderItems();
+      document.getElementById('orderModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('orderCustomer').focus(), 80);
+    }
+
+    function closeOrderModal() {
+      document.getElementById('orderModal').classList.add('hidden');
+    }
+
+    function addSelectedModelToOrder() {
+      const modelId = document.getElementById('orderModelSelect').value;
+      const model = models.find((m) => m.id === modelId);
+      if (!model) return;
+
+      const existing = draftOrderItems.find((item) => item.modelId === model.id);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        draftOrderItems.push({
+          modelId: model.id,
+          name: model.name,
+          cost: Number(model.cost) || 0,
+          price: Number(model.price) || 0,
+          qty: 1
+        });
+      }
+      renderDraftOrderItems();
+    }
+
+    function changeDraftItemQty(index, delta) {
+      const item = draftOrderItems[index];
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) {
+        draftOrderItems.splice(index, 1);
+      }
+      renderDraftOrderItems();
+    }
+
+    function renderDraftOrderItems() {
+      const container = document.getElementById('orderItemsContainer');
+
+      if (draftOrderItems.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-500 text-center py-2">Selecciona un modelo arriba y toca “+ Añadir”.</p>`;
+      } else {
+        container.innerHTML = draftOrderItems.map((item, idx) => `
+          <div class="flex items-center justify-between gap-2 bg-surface border border-white/10 rounded-xl px-3 py-2">
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-semibold text-white truncate">${escapeHtml(item.name)}</p>
+              <p class="text-[11px] text-slate-400">Unit: ${formatCOP(item.price)} • Mat: ${formatCOP(item.cost)}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="changeDraftItemQty(${idx}, -1)" class="w-8 h-8 rounded-lg bg-obsidian border border-white/10 text-white font-bold hover:bg-white/10 transition">−</button>
+              <span class="w-7 text-center text-sm font-bold text-white">${item.qty}</span>
+              <button type="button" onclick="changeDraftItemQty(${idx}, 1)" class="w-8 h-8 rounded-lg bg-forest-600 text-white font-bold hover:bg-forest-500 transition">+</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const totalCost = draftOrderItems.reduce((s, i) => s + i.cost * i.qty, 0);
+      const totalPrice = draftOrderItems.reduce((s, i) => s + i.price * i.qty, 0);
+      const totalProfit = totalPrice - totalCost;
+
+      document.getElementById('orderTotalCost').textContent = formatCOP(totalCost);
+      document.getElementById('orderTotalPrice').textContent = formatCOP(totalPrice);
+      document.getElementById('orderTotalProfit').textContent = formatCOP(totalProfit);
+    }
+
+    document.getElementById('orderForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const customer = document.getElementById('orderCustomer').value.trim();
+      const notes = document.getElementById('orderNotes').value.trim();
+
+      if (!customer) return;
+      if (draftOrderItems.length === 0) {
+        showToast('Añade al menos un modelo al pedido', true);
+        return;
+      }
+
+      const totalCost = draftOrderItems.reduce((s, i) => s + i.cost * i.qty, 0);
+      const totalPrice = draftOrderItems.reduce((s, i) => s + i.price * i.qty, 0);
+      const dateStr = new Date().toLocaleDateString('es-CO', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      });
+
+      orders.unshift({
+        id: 'fi-o-' + Date.now(),
+        customer,
+        date: dateStr,
+        notes,
+        status: 'Pendiente',
+        items: draftOrderItems.map((i) => ({ ...i })),
+        totalCost,
+        totalPrice,
+        totalProfit: totalPrice - totalCost
+      });
+
+      saveOrders();
+      renderOrders();
+      closeOrderModal();
+      showToast('Pedido guardado');
+    });
+
+    function toggleOrderStatus(orderId) {
+      const order = orders.find((o) => o.id === orderId);
+      if (!order) return;
+      order.status = order.status === 'Entregado' ? 'Pendiente' : 'Entregado';
+      saveOrders();
+      renderOrders();
+      showToast(`Marcado como ${order.status}`);
+    }
+
+    // Copy for WhatsApp (using execCommand for iFrame compatibility)
+    function copyOrderForWhatsApp(orderId) {
+      const order = orders.find((o) => o.id === orderId);
+      if (!order) return;
+
+      const lines = [
+        `*Fantasía Impresa — Resumen de pedido*`,
+        `Cliente: ${order.customer}`,
+        ``,
+        ...(order.items || []).map((i) => `• ${i.qty}x ${i.name} — ${formatCOP(i.price * i.qty)}`),
+        ``
+      ];
+
+      if (order.notes) {
+        lines.push(`Nota: ${order.notes}`);
+      }
+      lines.push(`*Total a cobrar: ${formatCOP(order.totalPrice)}*`);
+
+      const text = lines.join('\n');
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copiado para WhatsApp ✓');
+      } catch (err) {
+        showToast('No se pudo copiar el texto', true);
+      }
+      textarea.remove();
+    }
+
+    // ==================== DELETE MODAL ====================
+    function askDelete(type, id) {
+      pendingDelete = { type, id };
+      if (type === 'model') {
+        const m = models.find((x) => x.id === id);
+        if (!m) return;
+        document.getElementById('deleteModalTitle').textContent = '¿Eliminar modelo?';
+        document.getElementById('deleteModalText').textContent = `Se eliminará "${m.name}" del catálogo.`;
+      } else {
+        const o = orders.find((x) => x.id === id);
+        if (!o) return;
+        document.getElementById('deleteModalTitle').textContent = '¿Eliminar pedido?';
+        document.getElementById('deleteModalText').textContent = `Se eliminará el pedido de "${o.customer}".`;
+      }
+      document.getElementById('deleteModal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+      pendingDelete = { type: null, id: null };
+      document.getElementById('deleteModal').classList.add('hidden');
+    }
+
+    document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+      if (pendingDelete.type === 'model') {
+        models = models.filter((m) => m.id !== pendingDelete.id);
+        saveModels();
+        renderModels();
+        showToast('Modelo eliminado');
+      } else if (pendingDelete.type === 'order') {
+        orders = orders.filter((o) => o.id !== pendingDelete.id);
+        saveOrders();
+        renderOrders();
+        showToast('Pedido eliminado');
+      }
+      closeDeleteModal();
+    });
+
+    // ==================== EVENTS ====================
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', !searchQuery);
+      renderModels();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      searchQuery = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      searchInput.focus();
+      renderModels();
+    });
+
+    document.querySelectorAll('.order-filter-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        orderFilter = btn.dataset.orderFilter;
+        document.querySelectorAll('.order-filter-pill').forEach((pill) => {
+          const active = pill.dataset.orderFilter === orderFilter;
+          pill.className = active
+            ? 'order-filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition bg-forest-600 text-white'
+            : 'order-filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition bg-surface text-slate-300 border border-white/10 hover:bg-surfaceHover';
+        });
+        renderOrders();
+      });
+    });
+
+    document.getElementById('modelCost').addEventListener('input', updateModelPreview);
+    document.getElementById('modelPrice').addEventListener('input', updateModelPreview);
+
+    // Unified JSON Export / Import (Catalog + Orders)
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const backup = {
+        app: 'Fantasía Impresa',
+        exportedAt: new Date().toISOString(),
+        models,
+        orders
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fantasia-impresa-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo JSON exportado');
+    });
+
+    document.getElementById('importInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (Array.isArray(data)) {
+            // Legacy catalog-only JSON support
+            models = data;
+          } else if (data && typeof data === 'object') {
+            if (Array.isArray(data.models)) models = data.models;
+            if (Array.isArray(data.orders)) orders = data.orders;
+          } else {
+            throw new Error('Formato inválido');
+          }
+          saveModels();
+          saveOrders();
+          renderModels();
+          renderOrders();
+          showToast('Respaldo importado con éxito');
+        } catch (err) {
+          showToast('Archivo JSON no válido', true);
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Init
+    loadData();
+    renderModels();
+    renderOrders();
+  </script>
+
+  <!-- PWA: Registro del Service Worker (uso offline) -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('service-worker.js').catch((err) => {
+          console.error('Error al registrar el service worker:', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
