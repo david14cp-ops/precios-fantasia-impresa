@@ -350,31 +350,41 @@
               </div>
             </div>
             <div>
-              <label for="modelPrice" class="block text-sm font-semibold text-slate-300 mb-1.5">Precio de venta *</label>
+              <label for="modelBasePrice" class="block text-sm font-semibold text-slate-300 mb-1.5">Precio base *</label>
               <div class="relative">
-                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-forest-400 font-semibold">$</span>
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-semibold">$</span>
                 <input
-                  id="modelPrice"
+                  id="modelBasePrice"
                   type="number"
                   inputmode="numeric"
                   min="0"
                   step="100"
                   required
-                  placeholder="13000"
-                  class="w-full pl-8 pr-3 py-3 rounded-xl bg-obsidian border border-forest-500/40 text-white placeholder-slate-500 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-forest-400"
+                  placeholder="22000"
+                  class="w-full pl-8 pr-3 py-3 rounded-xl bg-obsidian border border-white/10 text-white placeholder-slate-500 text-base focus:outline-none focus:ring-2 focus:ring-forest-400"
                 >
               </div>
-              <button
-                type="button"
-                id="modelPriceAutoBtn"
-                class="hidden mt-1.5 text-[11px] font-semibold text-forest-400 hover:text-forest-200 transition"
-              >
-                ↺ Usar precio automático
-              </button>
             </div>
           </div>
 
-          <p class="text-[11px] text-slate-400">Precio automático: costo total × 2, redondeado al siguiente múltiplo de $500 ($500/h de máquina / luz incluido). Puedes editarlo manualmente si lo necesitas.</p>
+          <div>
+            <label for="modelPrice" class="block text-sm font-semibold text-slate-300 mb-1.5">Precio de venta (automático)</label>
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-forest-400 font-semibold">$</span>
+              <input
+                id="modelPrice"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                step="500"
+                readonly
+                tabindex="-1"
+                placeholder="23500"
+                class="w-full pl-8 pr-3 py-3 rounded-xl bg-obsidian border border-forest-500/40 text-white placeholder-slate-500 text-base font-semibold focus:outline-none cursor-default"
+              >
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1.5">Precio final: <strong class="text-forest-400">precio base + máquina/luz ($500/h)</strong>, redondeado al siguiente múltiplo de $500. Se actualiza solo al cambiar el precio base, las horas o los minutos.</p>
+          </div>
 
           <!-- Tiempo de impresión (base del costo operativo de máquina / luz) -->
           <div>
@@ -583,6 +593,7 @@
         id: 'fi-v60',
         name: 'Stand V60',
         cost: 5200,
+        basePrice: 22000,
         price: 22000,
         notes: 'PETG negro mate • 48g • 2h 15m'
       },
@@ -590,6 +601,7 @@
         id: 'fi-moka',
         name: 'Portafiltro Moka',
         cost: 3800,
+        basePrice: 18000,
         price: 18000,
         notes: 'PLA+ gris grafito • 32g • 1h 20m'
       },
@@ -597,6 +609,7 @@
         id: 'fi-separador',
         name: 'Separador de libros',
         cost: 1900,
+        basePrice: 12000,
         price: 12000,
         notes: 'PLA bicolor negro/dorado • 14g • 45m'
       }
@@ -675,40 +688,46 @@
     }
 
     // ==================== PRECIO DE VENTA AUTOMÁTICO ====================
-    // precioVenta = Math.ceil((costoTotal * 2) / 500) * 500
-    // duplica el costo total y redondea al siguiente múltiplo de $500 (≈50% de margen real).
-    function calcAutoPrice(totalCost) {
-      const total = Math.max(0, Number(totalCost) || 0);
-      return Math.ceil((total * 2) / 500) * 500;
+    // precioFinal = Math.ceil((precioBase + costoOperativo) / 500) * 500
+    // El costo de máquina / luz ($500/h) se suma una sola vez al precio base.
+    function calcFinalPrice(basePrice, operationalCost) {
+      const base = Math.max(0, Number(basePrice) || 0);
+      const operational = Math.max(0, Number(operationalCost) || 0);
+      return Math.max(0, Math.ceil((base + operational) / 500) * 500);
     }
 
     function getModelTotalCost(model) {
       return (Number(model && model.cost) || 0) + getModelOperationalCost(model);
     }
 
-    // Si el modelo tiene precio manual guardado, se respeta; si no, se calcula automático.
+    // El precio base queda guardado en el modelo; si es un modelo antiguo sin
+    // basePrice, se toma su precio guardado como base solo la primera vez.
+    function getModelBasePrice(model) {
+      if (!model || typeof model !== 'object') return 0;
+      const hasStoredBase =
+        model.basePrice !== undefined &&
+        model.basePrice !== null &&
+        model.basePrice !== '' &&
+        Number.isFinite(Number(model.basePrice));
+      return Math.max(0, Number(hasStoredBase ? model.basePrice : model.price) || 0);
+    }
+
     function getModelPrice(model) {
-      if (model && model.manualPrice === true) {
-        return Math.max(0, Number(model.price) || 0);
-      }
-      return calcAutoPrice(getModelTotalCost(model));
+      return calcFinalPrice(getModelBasePrice(model), getModelOperationalCost(model));
     }
 
     function normalizeModel(model) {
       if (!model || typeof model !== 'object') return model;
       const timeInfo = getModelTimeInfo(model);
       const operationalCost = getModelOperationalCost(model);
-      const totalCost = (Number(model.cost) || 0) + operationalCost;
-      const manualPrice = model.manualPrice === true;
-      const price = manualPrice
-        ? Math.max(0, Number(model.price) || 0)
-        : calcAutoPrice(totalCost);
+      const basePrice = getModelBasePrice(model);
+      const price = calcFinalPrice(basePrice, operationalCost);
 
       const normalized = {
         ...model,
+        basePrice,
         operationalCost,
-        price,
-        manualPrice
+        price
       };
       if (timeInfo.hasTime || model.printHours !== undefined || model.printMinutes !== undefined) {
         normalized.printHours = timeInfo.hours;
@@ -1157,6 +1176,7 @@
         const materialCost = Number(m.cost) || 0;
         const operationalCost = getModelOperationalCost(m);
         const totalCost = materialCost + operationalCost;
+        const basePrice = getModelBasePrice(m);
         const price = getModelPrice(m);
         const profit = price - totalCost;
         const margin = price > 0 ? Math.round((profit / price) * 100) : 0;
@@ -1174,7 +1194,7 @@
               <div class="text-right shrink-0">
                 <span class="block text-[10px] uppercase tracking-wider font-semibold text-slate-400">Precio venta</span>
                 <span class="block text-2xl sm:text-3xl font-extrabold text-forest-400 leading-none mt-0.5">${formatCOP(price)}</span>
-                <span class="block text-[10px] font-semibold mt-1 ${m.manualPrice ? 'text-amber-300' : 'text-emerald-300'}">${m.manualPrice ? 'Manual' : 'Auto ×2'}</span>
+                <span class="block text-[10px] font-semibold mt-1 text-emerald-300">Base ${formatCOP(basePrice)} + Máq/Luz</span>
               </div>
             </div>
 
@@ -1221,15 +1241,9 @@
     }
 
     // Model Modal Controls
-    let modelPriceManual = false;
-
-    function updatePriceModeUI() {
-      const btn = document.getElementById('modelPriceAutoBtn');
-      if (btn) btn.classList.toggle('hidden', !modelPriceManual);
-    }
-
     function updateModelPreview() {
       const materialCost = Number(document.getElementById('modelCost').value) || 0;
+      const basePrice = Number(document.getElementById('modelBasePrice').value) || 0;
       const hours = Number(document.getElementById('modelPrintHours').value) || 0;
       const minutes = Number(document.getElementById('modelPrintMinutes').value) || 0;
       const time = normalizePrintTime(hours, minutes);
@@ -1238,10 +1252,8 @@
       const totalCost = materialCost + operationalCost;
 
       const priceInput = document.getElementById('modelPrice');
-      if (!modelPriceManual) {
-        priceInput.value = calcAutoPrice(totalCost);
-      }
-      const price = Number(priceInput.value) || 0;
+      const price = calcFinalPrice(basePrice, operationalCost);
+      priceInput.value = price;
       const profit = price - totalCost;
       const margin = price > 0 ? Math.round((profit / price) * 100) : 0;
 
@@ -1253,7 +1265,6 @@
       profitEl.textContent = formatCOP(profit);
       profitEl.className = `block text-lg font-extrabold ${profit >= 0 ? 'text-forest-400' : 'text-rose-400'}`;
       document.getElementById('modelPreviewMargin').textContent = `${margin}%`;
-      updatePriceModeUI();
     }
 
     function openModelModal(id = null) {
@@ -1267,16 +1278,15 @@
         document.getElementById('modelId').value = m.id;
         document.getElementById('modelName').value = m.name;
         document.getElementById('modelCost').value = m.cost;
+        document.getElementById('modelBasePrice').value = getModelBasePrice(m);
         document.getElementById('modelPrice').value = getModelPrice(m);
         document.getElementById('modelNotes').value = m.notes || '';
         const timeInfo = getModelTimeInfo(m);
         document.getElementById('modelPrintHours').value = timeInfo.hasTime ? timeInfo.hours : '';
         document.getElementById('modelPrintMinutes').value = timeInfo.hasTime ? timeInfo.minutes : '';
-        modelPriceManual = m.manualPrice === true;
       } else {
         document.getElementById('modelModalTitle').textContent = 'Nuevo modelo';
         document.getElementById('modelId').value = '';
-        modelPriceManual = false;
       }
 
       updateModelPreview();
@@ -1293,7 +1303,7 @@
       const id = document.getElementById('modelId').value.trim();
       const name = document.getElementById('modelName').value.trim();
       const cost = Math.max(0, Number(document.getElementById('modelCost').value) || 0);
-      const inputPrice = Math.max(0, Number(document.getElementById('modelPrice').value) || 0);
+      const basePrice = Math.max(0, Number(document.getElementById('modelBasePrice').value) || 0);
       const notes = document.getElementById('modelNotes').value.trim();
       const rawHours = Math.max(0, Number(document.getElementById('modelPrintHours').value) || 0);
       const rawMinutes = Math.max(0, Number(document.getElementById('modelPrintMinutes').value) || 0);
@@ -1302,20 +1312,18 @@
       const printMinutes = printTime.minutes;
       const horasDecimales = printHours + printMinutes / 60;
       const operationalCost = Math.round(horasDecimales * OPERATIONAL_COST_PER_HOUR);
-      const totalCost = cost + operationalCost;
-      const manualPrice = modelPriceManual === true;
-      const price = manualPrice ? inputPrice : calcAutoPrice(totalCost);
+      const price = calcFinalPrice(basePrice, operationalCost);
 
       if (!name) return;
 
       if (id) {
         const idx = models.findIndex((m) => m.id === id);
         if (idx !== -1) {
-          models[idx] = { id, name, cost, price, notes, printHours, printMinutes, operationalCost, manualPrice };
+          models[idx] = { id, name, cost, basePrice, price, notes, printHours, printMinutes, operationalCost };
           showToast('Modelo actualizado');
         }
       } else {
-        models.unshift({ id: 'fi-m-' + Date.now(), name, cost, price, notes, printHours, printMinutes, operationalCost, manualPrice });
+        models.unshift({ id: 'fi-m-' + Date.now(), name, cost, basePrice, price, notes, printHours, printMinutes, operationalCost });
         showToast('Modelo guardado');
       }
 
@@ -1671,14 +1679,7 @@
     });
 
     document.getElementById('modelCost').addEventListener('input', updateModelPreview);
-    document.getElementById('modelPrice').addEventListener('input', () => {
-      modelPriceManual = true;
-      updateModelPreview();
-    });
-    document.getElementById('modelPriceAutoBtn').addEventListener('click', () => {
-      modelPriceManual = false;
-      updateModelPreview();
-    });
+    document.getElementById('modelBasePrice').addEventListener('input', updateModelPreview);
     document.getElementById('modelPrintHours').addEventListener('input', updateModelPreview);
     document.getElementById('modelPrintMinutes').addEventListener('input', updateModelPreview);
 
