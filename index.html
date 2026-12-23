@@ -360,12 +360,21 @@
                   min="0"
                   step="100"
                   required
-                  placeholder="22000"
+                  placeholder="13000"
                   class="w-full pl-8 pr-3 py-3 rounded-xl bg-obsidian border border-forest-500/40 text-white placeholder-slate-500 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-forest-400"
                 >
               </div>
+              <button
+                type="button"
+                id="modelPriceAutoBtn"
+                class="hidden mt-1.5 text-[11px] font-semibold text-forest-400 hover:text-forest-200 transition"
+              >
+                ↺ Usar precio automático
+              </button>
             </div>
           </div>
+
+          <p class="text-[11px] text-slate-400">Precio automático: costo total × 2, redondeado al siguiente múltiplo de $500 ($500/h de máquina / luz incluido). Puedes editarlo manualmente si lo necesitas.</p>
 
           <!-- Tiempo de impresión (base del costo operativo de máquina / luz) -->
           <div>
@@ -665,6 +674,61 @@
       return '0m';
     }
 
+    // ==================== PRECIO DE VENTA AUTOMÁTICO ====================
+    // precioVenta = Math.ceil((costoTotal * 2) / 500) * 500
+    // duplica el costo total y redondea al siguiente múltiplo de $500 (≈50% de margen real).
+    function calcAutoPrice(totalCost) {
+      const total = Math.max(0, Number(totalCost) || 0);
+      return Math.ceil((total * 2) / 500) * 500;
+    }
+
+    function getModelTotalCost(model) {
+      return (Number(model && model.cost) || 0) + getModelOperationalCost(model);
+    }
+
+    // Si el modelo tiene precio manual guardado, se respeta; si no, se calcula automático.
+    function getModelPrice(model) {
+      if (model && model.manualPrice === true) {
+        return Math.max(0, Number(model.price) || 0);
+      }
+      return calcAutoPrice(getModelTotalCost(model));
+    }
+
+    function normalizeModel(model) {
+      if (!model || typeof model !== 'object') return model;
+      const timeInfo = getModelTimeInfo(model);
+      const operationalCost = getModelOperationalCost(model);
+      const totalCost = (Number(model.cost) || 0) + operationalCost;
+      const manualPrice = model.manualPrice === true;
+      const price = manualPrice
+        ? Math.max(0, Number(model.price) || 0)
+        : calcAutoPrice(totalCost);
+
+      const normalized = {
+        ...model,
+        operationalCost,
+        price,
+        manualPrice
+      };
+      if (timeInfo.hasTime || model.printHours !== undefined || model.printMinutes !== undefined) {
+        normalized.printHours = timeInfo.hours;
+        normalized.printMinutes = timeInfo.minutes;
+      }
+      return normalized;
+    }
+
+    // Aplica el cálculo automático a todos los modelos (incluidos los ya guardados).
+    function normalizeModels() {
+      let changed = false;
+      const normalized = models.map((m) => {
+        const next = normalizeModel(m);
+        if (JSON.stringify(next) !== JSON.stringify(m)) changed = true;
+        return next;
+      });
+      models = normalized;
+      return changed;
+    }
+
     let models = [];
     let orders = [];
     let activeTab = 'catalogo';
@@ -908,6 +972,11 @@
       if (hasModels) models = remoteData.models;
       if (hasOrders) orders = remoteData.orders;
 
+      // Los modelos que llegan de Supabase también reciben el precio automático.
+      if (hasModels && typeof normalizeModels === 'function' && normalizeModels()) {
+        setPendingSync(true);
+      }
+
       try {
         localStorage.setItem(MODELS_KEY, JSON.stringify(models));
         localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
@@ -978,6 +1047,16 @@
           const result = await fetchAndApplyCloudState();
           if (result === 'stale') {
             syncQueued = true;
+          } else if (isPendingSync()) {
+            // Los modelos remotos se normalizaron con el precio automático: se sube el ajuste.
+            const revisionAtStart = localRevision;
+            await upsertCloudState();
+            if (localRevision === revisionAtStart) {
+              setPendingSync(false);
+            } else {
+              syncQueued = true;
+            }
+            setSyncStatus('synced');
           } else {
             setPendingSync(false);
             setSyncStatus('synced');
@@ -1078,7 +1157,7 @@
         const materialCost = Number(m.cost) || 0;
         const operationalCost = getModelOperationalCost(m);
         const totalCost = materialCost + operationalCost;
-        const price = Number(m.price) || 0;
+        const price = getModelPrice(m);
         const profit = price - totalCost;
         const margin = price > 0 ? Math.round((profit / price) * 100) : 0;
         const profitClass = profit >= 0 ? 'text-forest-400' : 'text-rose-400';
@@ -1095,6 +1174,7 @@
               <div class="text-right shrink-0">
                 <span class="block text-[10px] uppercase tracking-wider font-semibold text-slate-400">Precio venta</span>
                 <span class="block text-2xl sm:text-3xl font-extrabold text-forest-400 leading-none mt-0.5">${formatCOP(price)}</span>
+                <span class="block text-[10px] font-semibold mt-1 ${m.manualPrice ? 'text-amber-300' : 'text-emerald-300'}">${m.manualPrice ? 'Manual' : 'Auto ×2'}</span>
               </div>
             </div>
 
@@ -1141,15 +1221,27 @@
     }
 
     // Model Modal Controls
+    let modelPriceManual = false;
+
+    function updatePriceModeUI() {
+      const btn = document.getElementById('modelPriceAutoBtn');
+      if (btn) btn.classList.toggle('hidden', !modelPriceManual);
+    }
+
     function updateModelPreview() {
       const materialCost = Number(document.getElementById('modelCost').value) || 0;
-      const price = Number(document.getElementById('modelPrice').value) || 0;
       const hours = Number(document.getElementById('modelPrintHours').value) || 0;
       const minutes = Number(document.getElementById('modelPrintMinutes').value) || 0;
       const time = normalizePrintTime(hours, minutes);
       const horasDecimales = time.hours + time.minutes / 60;
       const operationalCost = Math.round(horasDecimales * OPERATIONAL_COST_PER_HOUR);
       const totalCost = materialCost + operationalCost;
+
+      const priceInput = document.getElementById('modelPrice');
+      if (!modelPriceManual) {
+        priceInput.value = calcAutoPrice(totalCost);
+      }
+      const price = Number(priceInput.value) || 0;
       const profit = price - totalCost;
       const margin = price > 0 ? Math.round((profit / price) * 100) : 0;
 
@@ -1161,6 +1253,7 @@
       profitEl.textContent = formatCOP(profit);
       profitEl.className = `block text-lg font-extrabold ${profit >= 0 ? 'text-forest-400' : 'text-rose-400'}`;
       document.getElementById('modelPreviewMargin').textContent = `${margin}%`;
+      updatePriceModeUI();
     }
 
     function openModelModal(id = null) {
@@ -1174,14 +1267,16 @@
         document.getElementById('modelId').value = m.id;
         document.getElementById('modelName').value = m.name;
         document.getElementById('modelCost').value = m.cost;
-        document.getElementById('modelPrice').value = m.price;
+        document.getElementById('modelPrice').value = getModelPrice(m);
         document.getElementById('modelNotes').value = m.notes || '';
         const timeInfo = getModelTimeInfo(m);
         document.getElementById('modelPrintHours').value = timeInfo.hasTime ? timeInfo.hours : '';
         document.getElementById('modelPrintMinutes').value = timeInfo.hasTime ? timeInfo.minutes : '';
+        modelPriceManual = m.manualPrice === true;
       } else {
         document.getElementById('modelModalTitle').textContent = 'Nuevo modelo';
         document.getElementById('modelId').value = '';
+        modelPriceManual = false;
       }
 
       updateModelPreview();
@@ -1198,7 +1293,7 @@
       const id = document.getElementById('modelId').value.trim();
       const name = document.getElementById('modelName').value.trim();
       const cost = Math.max(0, Number(document.getElementById('modelCost').value) || 0);
-      const price = Math.max(0, Number(document.getElementById('modelPrice').value) || 0);
+      const inputPrice = Math.max(0, Number(document.getElementById('modelPrice').value) || 0);
       const notes = document.getElementById('modelNotes').value.trim();
       const rawHours = Math.max(0, Number(document.getElementById('modelPrintHours').value) || 0);
       const rawMinutes = Math.max(0, Number(document.getElementById('modelPrintMinutes').value) || 0);
@@ -1207,17 +1302,20 @@
       const printMinutes = printTime.minutes;
       const horasDecimales = printHours + printMinutes / 60;
       const operationalCost = Math.round(horasDecimales * OPERATIONAL_COST_PER_HOUR);
+      const totalCost = cost + operationalCost;
+      const manualPrice = modelPriceManual === true;
+      const price = manualPrice ? inputPrice : calcAutoPrice(totalCost);
 
       if (!name) return;
 
       if (id) {
         const idx = models.findIndex((m) => m.id === id);
         if (idx !== -1) {
-          models[idx] = { id, name, cost, price, notes, printHours, printMinutes, operationalCost };
+          models[idx] = { id, name, cost, price, notes, printHours, printMinutes, operationalCost, manualPrice };
           showToast('Modelo actualizado');
         }
       } else {
-        models.unshift({ id: 'fi-m-' + Date.now(), name, cost, price, notes, printHours, printMinutes, operationalCost });
+        models.unshift({ id: 'fi-m-' + Date.now(), name, cost, price, notes, printHours, printMinutes, operationalCost, manualPrice });
         showToast('Modelo guardado');
       }
 
@@ -1342,7 +1440,7 @@
 
       const select = document.getElementById('orderModelSelect');
       select.innerHTML = models.map((m) =>
-        `<option value="${m.id}">${escapeHtml(m.name)} (${formatCOP(m.price)})</option>`
+        `<option value="${m.id}">${escapeHtml(m.name)} (${formatCOP(getModelPrice(m))})</option>`
       ).join('');
 
       renderDraftOrderItems();
@@ -1371,7 +1469,7 @@
           cost: materialCost + operationalCost,
           materialCost,
           operationalCost,
-          price: Number(model.price) || 0,
+          price: getModelPrice(model),
           qty: 1
         });
       }
@@ -1573,7 +1671,14 @@
     });
 
     document.getElementById('modelCost').addEventListener('input', updateModelPreview);
-    document.getElementById('modelPrice').addEventListener('input', updateModelPreview);
+    document.getElementById('modelPrice').addEventListener('input', () => {
+      modelPriceManual = true;
+      updateModelPreview();
+    });
+    document.getElementById('modelPriceAutoBtn').addEventListener('click', () => {
+      modelPriceManual = false;
+      updateModelPreview();
+    });
     document.getElementById('modelPrintHours').addEventListener('input', updateModelPreview);
     document.getElementById('modelPrintMinutes').addEventListener('input', updateModelPreview);
 
@@ -1614,6 +1719,7 @@
           } else {
             throw new Error('Formato inválido');
           }
+          normalizeModels();
           saveModels();
           saveOrders();
           renderModels();
@@ -1630,8 +1736,17 @@
 
     // Init
     loadData();
+    const pricingChanged = normalizeModels();
+    if (pricingChanged) {
+      try {
+        localStorage.setItem(MODELS_KEY, JSON.stringify(models));
+      } catch (err) {
+        console.warn('No se pudo guardar el precio automático en localStorage:', err);
+      }
+    }
     renderModels();
     renderOrders();
+    if (pricingChanged) queueCloudPush();
 
     // Sincronización: primero se pinta lo local (arriba) y luego se consulta Supabase.
     document.getElementById('syncStatus').addEventListener('click', () => {
