@@ -118,16 +118,18 @@
       <!-- Sync Status + Install App -->
       <div class="flex items-center justify-between gap-2 mb-2.5">
         <div class="flex items-center gap-1.5 min-w-0">
-          <span
+          <button
             id="syncStatus"
-            role="status"
+            type="button"
             aria-live="polite"
+            aria-expanded="false"
+            aria-controls="syncErrorBox"
             title="Estado de sincronización con Supabase"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border bg-white/5 border-white/10 text-slate-300 text-[11px] font-semibold transition"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border bg-white/5 border-white/10 text-slate-300 text-[11px] font-semibold transition cursor-pointer active:scale-95"
           >
             <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
             <span id="syncStatusText">Sin conexión</span>
-          </span>
+          </button>
           <button
             id="syncNowBtn"
             type="button"
@@ -152,6 +154,12 @@
           </svg>
           <span>Instalar app</span>
         </button>
+      </div>
+
+      <!-- Detalle del error de sincronización (se muestra al tocar el estado "Error") -->
+      <div id="syncErrorBox" class="hidden mb-2.5 px-3.5 py-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs leading-relaxed" role="alert">
+        <p class="font-bold text-rose-300 mb-1">Error de sincronización con Supabase</p>
+        <p id="syncErrorText" class="font-mono text-[11px] whitespace-pre-wrap break-words"></p>
       </div>
 
       <!-- Main Navigation Tabs -->
@@ -620,6 +628,8 @@
     let syncQueued = false;
     let pushTimer = null;
     let localRevision = 0;
+    let lastSyncError = '';
+    let currentSyncStatus = 'offline';
 
     function getSupabaseClient() {
       if (supabaseClient) return supabaseClient;
@@ -646,12 +656,61 @@
       }
     }
 
+    // Extrae el mensaje exacto del error devuelto por Supabase (message, status/code, details, hint).
+    function formatSyncError(err) {
+      if (!err) return 'Error desconocido al sincronizar con Supabase.';
+      if (typeof err === 'string') return err;
+
+      const lines = [];
+      const message = err.message || err.error_description || err.msg || err.error;
+      if (message) lines.push(String(message));
+
+      const status = err.status ?? err.statusCode ?? err.code;
+      if (status !== undefined && status !== null && String(status).trim() !== '') {
+        lines.push(`Código/estado: ${status}`);
+      }
+      if (err.details) {
+        lines.push(`Detalles: ${typeof err.details === 'string' ? err.details : JSON.stringify(err.details)}`);
+      }
+      if (err.hint) lines.push(`Sugerencia: ${err.hint}`);
+
+      if (lines.length > 0) return lines.join('\n');
+      try {
+        return typeof err === 'object' ? JSON.stringify(err) : String(err);
+      } catch (e) {
+        return String(err);
+      }
+    }
+
+    function renderSyncErrorBox() {
+      const textEl = document.getElementById('syncErrorText');
+      if (textEl) textEl.textContent = lastSyncError || 'Sin detalle adicional del error.';
+    }
+
+    function toggleSyncErrorBox() {
+      if (currentSyncStatus !== 'error') return;
+      const box = document.getElementById('syncErrorBox');
+      const wrap = document.getElementById('syncStatus');
+      if (!box) return;
+
+      const willShow = box.classList.contains('hidden');
+      if (willShow) {
+        renderSyncErrorBox();
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+      if (wrap) wrap.setAttribute('aria-expanded', willShow ? 'true' : 'false');
+    }
+
     // status: 'synced' | 'offline' | 'error'
     function setSyncStatus(status) {
       const wrap = document.getElementById('syncStatus');
       const text = document.getElementById('syncStatusText');
       const dot = document.getElementById('syncDot');
       if (!wrap || !text || !dot) return;
+
+      currentSyncStatus = status;
 
       const styles = {
         synced: {
@@ -671,9 +730,22 @@
         }
       };
       const style = styles[status] || styles.offline;
-      wrap.className = `inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition ${style.wrap}`;
+      wrap.className = `inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition cursor-pointer active:scale-95 ${style.wrap}`;
       dot.className = `w-1.5 h-1.5 rounded-full ${style.dot}`;
       text.textContent = style.label;
+      wrap.title = status === 'error'
+        ? 'Toca para ver el detalle del error'
+        : 'Estado de sincronización con Supabase';
+
+      // Fuera del estado "Error" se oculta y limpia el detalle del error.
+      if (status !== 'error') {
+        lastSyncError = '';
+        const box = document.getElementById('syncErrorBox');
+        if (box) box.classList.add('hidden');
+        const errorTextEl = document.getElementById('syncErrorText');
+        if (errorTextEl) errorTextEl.textContent = '';
+        wrap.setAttribute('aria-expanded', 'false');
+      }
     }
 
     function setSyncBusy(busy) {
@@ -688,7 +760,7 @@
 
     async function upsertCloudState() {
       const client = getSupabaseClient();
-      if (!client) throw new Error('Librería de Supabase no disponible');
+      if (!client) throw new Error('No se pudo cargar la librería de Supabase (revisa tu conexión y recarga la página).');
 
       // Instantánea para que el upsert sea consistente aunque haya más cambios durante la red.
       const snapshot = JSON.parse(JSON.stringify({ models, orders }));
@@ -729,7 +801,7 @@
     // Devuelve 'pulled' | 'pushed' | 'stale'
     async function fetchAndApplyCloudState() {
       const client = getSupabaseClient();
-      if (!client) throw new Error('Librería de Supabase no disponible');
+      if (!client) throw new Error('No se pudo cargar la librería de Supabase (revisa tu conexión y recarga la página).');
 
       const { data, error } = await client
         .from(SUPABASE_TABLE)
@@ -791,7 +863,13 @@
         }
       } catch (err) {
         console.warn('Error de sincronización con Supabase:', err);
-        setSyncStatus(navigator.onLine ? 'error' : 'offline');
+        if (navigator.onLine) {
+          lastSyncError = formatSyncError(err);
+          setSyncStatus('error');
+          renderSyncErrorBox();
+        } else {
+          setSyncStatus('offline');
+        }
       } finally {
         syncInFlight = false;
         if (syncQueued) {
@@ -1392,6 +1470,9 @@
     renderOrders();
 
     // Sincronización: primero se pinta lo local (arriba) y luego se consulta Supabase.
+    document.getElementById('syncStatus').addEventListener('click', () => {
+      toggleSyncErrorBox();
+    });
     document.getElementById('syncNowBtn').addEventListener('click', () => {
       syncWithSupabase();
     });
