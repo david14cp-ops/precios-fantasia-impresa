@@ -367,15 +367,65 @@
             </div>
           </div>
 
-          <!-- Live Profit Preview -->
-          <div class="p-3.5 rounded-2xl bg-obsidian border border-white/10 flex items-center justify-between">
-            <div>
-              <span class="block text-xs text-slate-400">Ganancia neta estimada</span>
-              <span id="modelPreviewProfit" class="block text-lg font-extrabold text-forest-400">$0</span>
+          <!-- Tiempo de impresión (base del costo operativo de máquina / luz) -->
+          <div>
+            <label class="block text-sm font-semibold text-slate-300 mb-1.5">Tiempo de impresión</label>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="relative">
+                <input
+                  id="modelPrintHours"
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  step="1"
+                  placeholder="2"
+                  aria-label="Horas de impresión"
+                  class="w-full pl-4 pr-14 py-3 rounded-xl bg-obsidian border border-white/10 text-white placeholder-slate-500 text-base focus:outline-none focus:ring-2 focus:ring-forest-400"
+                >
+                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 pointer-events-none">horas</span>
+              </div>
+              <div class="relative">
+                <input
+                  id="modelPrintMinutes"
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  step="1"
+                  placeholder="15"
+                  aria-label="Minutos de impresión"
+                  class="w-full pl-4 pr-14 py-3 rounded-xl bg-obsidian border border-white/10 text-white placeholder-slate-500 text-base focus:outline-none focus:ring-2 focus:ring-forest-400"
+                >
+                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 pointer-events-none">min</span>
+              </div>
             </div>
-            <div class="text-right">
-              <span class="block text-xs text-slate-400">Margen</span>
-              <span id="modelPreviewMargin" class="block text-base font-bold text-emerald-300">0%</span>
+            <p class="text-[11px] text-slate-400 mt-1.5">Costo operativo automático: <strong class="text-forest-400">$500 COP por hora</strong> de impresión (máquina / luz).</p>
+          </div>
+
+          <!-- Live Profit Preview -->
+          <div class="p-3.5 rounded-2xl bg-obsidian border border-white/10 space-y-2.5">
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <span class="block text-[11px] text-slate-400">Material</span>
+                <span id="modelPreviewMaterial" class="block text-sm font-bold text-slate-200">$0</span>
+              </div>
+              <div>
+                <span class="block text-[11px] text-slate-400">Máquina / Luz</span>
+                <span id="modelPreviewOperational" class="block text-sm font-bold text-emerald-300">$0</span>
+              </div>
+              <div>
+                <span class="block text-[11px] text-slate-400">Costo total</span>
+                <span id="modelPreviewTotalCost" class="block text-sm font-bold text-white">$0</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-2.5 border-t border-white/10">
+              <div>
+                <span class="block text-xs text-slate-400">Ganancia neta estimada</span>
+                <span id="modelPreviewProfit" class="block text-lg font-extrabold text-forest-400">$0</span>
+              </div>
+              <div class="text-right">
+                <span class="block text-xs text-slate-400">Margen real</span>
+                <span id="modelPreviewMargin" class="block text-base font-bold text-emerald-300">0%</span>
+              </div>
             </div>
           </div>
 
@@ -462,7 +512,7 @@
           <!-- Live Order Totals -->
           <div class="grid grid-cols-3 gap-2 p-3.5 rounded-2xl bg-obsidian border border-forest-500/30">
             <div>
-              <span class="block text-[11px] text-slate-400">Material</span>
+              <span class="block text-[11px] text-slate-400">Costo total</span>
               <span id="orderTotalCost" class="block text-sm sm:text-base font-bold text-slate-200 mt-0.5">$0</span>
             </div>
             <div class="text-center border-x border-white/10 px-1">
@@ -542,6 +592,78 @@
         notes: 'PLA bicolor negro/dorado • 14g • 45m'
       }
     ];
+
+    // ==================== COSTO OPERATIVO (MÁQUINA / LUZ) ====================
+    // $500 COP por hora de impresión, calculado automáticamente desde el tiempo del modelo.
+    const OPERATIONAL_COST_PER_HOUR = 500;
+
+    function normalizePrintTime(hours, minutes) {
+      const h = Math.max(0, Number(hours) || 0);
+      const m = Math.max(0, Number(minutes) || 0);
+      const totalMinutes = Math.round(h * 60 + m);
+      return {
+        hours: Math.floor(totalMinutes / 60),
+        minutes: totalMinutes % 60,
+        totalMinutes
+      };
+    }
+
+    // Modelos antiguos: extrae el tiempo escrito en las notas (ej. "2h 15m", "1h 20m", "45m", "1.5h").
+    function parsePrintTimeFromNotes(notes) {
+      const text = String(notes || '').toLowerCase();
+      const hoursMatch = text.match(/(\d+(?:[.,]\d+)?)\s*(?:horas?|hrs?|h)\b/);
+      const minutesMatch = text.match(/(\d+(?:[.,]\d+)?)\s*(?:minutos?|mins?|m)\b/);
+      if (!hoursMatch && !minutesMatch) return null;
+
+      const hours = hoursMatch ? parseFloat(hoursMatch[1].replace(',', '.')) : 0;
+      const minutes = minutesMatch ? parseFloat(minutesMatch[1].replace(',', '.')) : 0;
+      return normalizePrintTime(hours, minutes);
+    }
+
+    // Devuelve { hours, minutes, totalMinutes, hasTime } tanto para modelos nuevos como antiguos.
+    function getModelTimeInfo(model) {
+      if (!model) return { hours: 0, minutes: 0, totalMinutes: 0, hasTime: false };
+
+      const hasStoredFields =
+        (model.printHours !== undefined && model.printHours !== null && model.printHours !== '') ||
+        (model.printMinutes !== undefined && model.printMinutes !== null && model.printMinutes !== '');
+      if (hasStoredFields) {
+        return { ...normalizePrintTime(model.printHours, model.printMinutes), hasTime: true };
+      }
+
+      // Modelos ya guardados sin campos de tiempo: se usa el tiempo escrito en las notas.
+      const parsed = parsePrintTimeFromNotes(model.notes);
+      if (parsed) return { ...parsed, hasTime: true };
+
+      return { hours: 0, minutes: 0, totalMinutes: 0, hasTime: false };
+    }
+
+    // costoOperativo = Math.round(horasDecimales * 500), con horasDecimales = horas + minutos / 60
+    function calcOperationalCost(hours, minutes) {
+      const time = normalizePrintTime(hours, minutes);
+      const horasDecimales = time.hours + time.minutes / 60;
+      return Math.round(horasDecimales * OPERATIONAL_COST_PER_HOUR);
+    }
+
+    function getModelOperationalCost(model) {
+      const time = getModelTimeInfo(model);
+      if (time.hasTime) {
+        const horasDecimales = time.hours + time.minutes / 60;
+        return Math.round(horasDecimales * OPERATIONAL_COST_PER_HOUR);
+      }
+
+      // Sin tiempo disponible: usa el costo operativo guardado (si existe).
+      const stored = Number(model && model.operationalCost);
+      return Number.isFinite(stored) && stored > 0 ? Math.round(stored) : 0;
+    }
+
+    function formatPrintTime(hours, minutes) {
+      const time = normalizePrintTime(hours, minutes);
+      if (time.hours > 0 && time.minutes > 0) return `${time.hours}h ${time.minutes}m`;
+      if (time.hours > 0) return `${time.hours}h`;
+      if (time.minutes > 0) return `${time.minutes}m`;
+      return '0m';
+    }
 
     let models = [];
     let orders = [];
@@ -953,11 +1075,15 @@
 
       emptyEl.classList.add('hidden');
       listEl.innerHTML = filtered.map((m) => {
-        const cost = Number(m.cost) || 0;
+        const materialCost = Number(m.cost) || 0;
+        const operationalCost = getModelOperationalCost(m);
+        const totalCost = materialCost + operationalCost;
         const price = Number(m.price) || 0;
-        const profit = price - cost;
+        const profit = price - totalCost;
         const margin = price > 0 ? Math.round((profit / price) * 100) : 0;
         const profitClass = profit >= 0 ? 'text-forest-400' : 'text-rose-400';
+        const timeInfo = getModelTimeInfo(m);
+        const timeLabel = timeInfo.hasTime ? formatPrintTime(timeInfo.hours, timeInfo.minutes) : 'Sin tiempo';
 
         return `
           <article class="animate-card rounded-2xl bg-surface border border-white/10 p-4 sm:p-5 hover:border-forest-500/40 transition">
@@ -972,18 +1098,24 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-white/10">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 pt-3.5 border-t border-white/10">
               <div class="bg-obsidian rounded-xl px-3 py-2 border border-white/5">
                 <span class="block text-[11px] text-slate-400">Material</span>
-                <span class="block text-sm font-bold text-slate-200">${formatCOP(cost)}</span>
+                <span class="block text-sm font-bold text-slate-200">${formatCOP(materialCost)}</span>
+              </div>
+              <div class="bg-obsidian rounded-xl px-3 py-2 border border-white/5">
+                <span class="block text-[11px] text-slate-400">Máquina / Luz</span>
+                <span class="block text-sm font-bold text-emerald-300">${formatCOP(operationalCost)}</span>
+                <span class="block text-[10px] text-slate-500 mt-0.5">${timeLabel} · $500/h</span>
+              </div>
+              <div class="bg-obsidian rounded-xl px-3 py-2 border border-white/5">
+                <span class="block text-[11px] text-slate-400">Costo total</span>
+                <span class="block text-sm font-bold text-white">${formatCOP(totalCost)}</span>
               </div>
               <div class="bg-obsidian rounded-xl px-3 py-2 border border-white/5">
                 <span class="block text-[11px] text-slate-400">Ganancia</span>
                 <span class="block text-sm font-bold ${profitClass}">${formatCOP(profit)}</span>
-              </div>
-              <div class="bg-obsidian rounded-xl px-3 py-2 border border-white/5">
-                <span class="block text-[11px] text-slate-400">Margen</span>
-                <span class="block text-sm font-bold text-emerald-300">${margin}%</span>
+                <span class="block text-[10px] text-slate-500 mt-0.5">Margen <strong class="text-emerald-300">${margin}%</strong></span>
               </div>
             </div>
 
@@ -1010,10 +1142,20 @@
 
     // Model Modal Controls
     function updateModelPreview() {
-      const cost = Number(document.getElementById('modelCost').value) || 0;
+      const materialCost = Number(document.getElementById('modelCost').value) || 0;
       const price = Number(document.getElementById('modelPrice').value) || 0;
-      const profit = price - cost;
+      const hours = Number(document.getElementById('modelPrintHours').value) || 0;
+      const minutes = Number(document.getElementById('modelPrintMinutes').value) || 0;
+      const time = normalizePrintTime(hours, minutes);
+      const horasDecimales = time.hours + time.minutes / 60;
+      const operationalCost = Math.round(horasDecimales * OPERATIONAL_COST_PER_HOUR);
+      const totalCost = materialCost + operationalCost;
+      const profit = price - totalCost;
       const margin = price > 0 ? Math.round((profit / price) * 100) : 0;
+
+      document.getElementById('modelPreviewMaterial').textContent = formatCOP(materialCost);
+      document.getElementById('modelPreviewOperational').textContent = formatCOP(operationalCost);
+      document.getElementById('modelPreviewTotalCost').textContent = formatCOP(totalCost);
 
       const profitEl = document.getElementById('modelPreviewProfit');
       profitEl.textContent = formatCOP(profit);
@@ -1034,6 +1176,9 @@
         document.getElementById('modelCost').value = m.cost;
         document.getElementById('modelPrice').value = m.price;
         document.getElementById('modelNotes').value = m.notes || '';
+        const timeInfo = getModelTimeInfo(m);
+        document.getElementById('modelPrintHours').value = timeInfo.hasTime ? timeInfo.hours : '';
+        document.getElementById('modelPrintMinutes').value = timeInfo.hasTime ? timeInfo.minutes : '';
       } else {
         document.getElementById('modelModalTitle').textContent = 'Nuevo modelo';
         document.getElementById('modelId').value = '';
@@ -1055,17 +1200,24 @@
       const cost = Math.max(0, Number(document.getElementById('modelCost').value) || 0);
       const price = Math.max(0, Number(document.getElementById('modelPrice').value) || 0);
       const notes = document.getElementById('modelNotes').value.trim();
+      const rawHours = Math.max(0, Number(document.getElementById('modelPrintHours').value) || 0);
+      const rawMinutes = Math.max(0, Number(document.getElementById('modelPrintMinutes').value) || 0);
+      const printTime = normalizePrintTime(rawHours, rawMinutes);
+      const printHours = printTime.hours;
+      const printMinutes = printTime.minutes;
+      const horasDecimales = printHours + printMinutes / 60;
+      const operationalCost = Math.round(horasDecimales * OPERATIONAL_COST_PER_HOUR);
 
       if (!name) return;
 
       if (id) {
         const idx = models.findIndex((m) => m.id === id);
         if (idx !== -1) {
-          models[idx] = { id, name, cost, price, notes };
+          models[idx] = { id, name, cost, price, notes, printHours, printMinutes, operationalCost };
           showToast('Modelo actualizado');
         }
       } else {
-        models.unshift({ id: 'fi-m-' + Date.now(), name, cost, price, notes });
+        models.unshift({ id: 'fi-m-' + Date.now(), name, cost, price, notes, printHours, printMinutes, operationalCost });
         showToast('Modelo guardado');
       }
 
@@ -1139,7 +1291,7 @@
             <!-- Totals -->
             <div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-white/10">
               <div>
-                <span class="block text-[11px] text-slate-400">Material</span>
+                <span class="block text-[11px] text-slate-400">Costo total</span>
                 <span class="block text-sm font-bold text-slate-200">${formatCOP(o.totalCost)}</span>
               </div>
               <div class="text-center">
@@ -1211,10 +1363,14 @@
       if (existing) {
         existing.qty += 1;
       } else {
+        const materialCost = Number(model.cost) || 0;
+        const operationalCost = getModelOperationalCost(model);
         draftOrderItems.push({
           modelId: model.id,
           name: model.name,
-          cost: Number(model.cost) || 0,
+          cost: materialCost + operationalCost,
+          materialCost,
+          operationalCost,
           price: Number(model.price) || 0,
           qty: 1
         });
@@ -1238,11 +1394,16 @@
       if (draftOrderItems.length === 0) {
         container.innerHTML = `<p class="text-xs text-slate-500 text-center py-2">Selecciona un modelo arriba y toca “+ Añadir”.</p>`;
       } else {
-        container.innerHTML = draftOrderItems.map((item, idx) => `
+        container.innerHTML = draftOrderItems.map((item, idx) => {
+          const materialCost = item.materialCost !== undefined ? (Number(item.materialCost) || 0) : (Number(item.cost) || 0);
+          const operationalCost = item.operationalCost !== undefined
+            ? (Number(item.operationalCost) || 0)
+            : Math.max(0, (Number(item.cost) || 0) - materialCost);
+          return `
           <div class="flex items-center justify-between gap-2 bg-surface border border-white/10 rounded-xl px-3 py-2">
             <div class="min-w-0 flex-1">
               <p class="text-sm font-semibold text-white truncate">${escapeHtml(item.name)}</p>
-              <p class="text-[11px] text-slate-400">Unit: ${formatCOP(item.price)} • Mat: ${formatCOP(item.cost)}</p>
+              <p class="text-[11px] text-slate-400">Unit: ${formatCOP(item.price)} • Mat: ${formatCOP(materialCost)} • Máq/Luz: ${formatCOP(operationalCost)}</p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" onclick="changeDraftItemQty(${idx}, -1)" class="w-8 h-8 rounded-lg bg-obsidian border border-white/10 text-white font-bold hover:bg-white/10 transition">−</button>
@@ -1250,7 +1411,8 @@
               <button type="button" onclick="changeDraftItemQty(${idx}, 1)" class="w-8 h-8 rounded-lg bg-forest-600 text-white font-bold hover:bg-forest-500 transition">+</button>
             </div>
           </div>
-        `).join('');
+        `;
+        }).join('');
       }
 
       const totalCost = draftOrderItems.reduce((s, i) => s + i.cost * i.qty, 0);
@@ -1412,6 +1574,8 @@
 
     document.getElementById('modelCost').addEventListener('input', updateModelPreview);
     document.getElementById('modelPrice').addEventListener('input', updateModelPreview);
+    document.getElementById('modelPrintHours').addEventListener('input', updateModelPreview);
+    document.getElementById('modelPrintMinutes').addEventListener('input', updateModelPreview);
 
     // Unified JSON Export / Import (Catalog + Orders)
     document.getElementById('exportBtn').addEventListener('click', () => {
