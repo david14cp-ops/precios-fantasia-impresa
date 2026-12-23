@@ -1,7 +1,7 @@
 // Service Worker básico de Fantasía Impresa
 // Permite abrir la app y usarla sin conexión (offline).
 
-const CACHE_NAME = 'fantasia-impresa-v2';
+const CACHE_NAME = 'fantasia-impresa-v3';
 
 // Archivos propios de la app que se guardan al instalar.
 const CORE_ASSETS = [
@@ -16,13 +16,13 @@ const CORE_ASSETS = [
 ];
 
 // Recursos externos que la app necesita para verse igual sin conexión
-// (Tailwind CSS, Google Fonts y Supabase JS). Se guardan al instalarse;
-// si falla alguno, la instalación continúa con el resto.
+// (Tailwind CSS y Google Fonts). Se guardan al instalarse; si falla
+// alguno, la instalación continúa con el resto.
+// La librería de Supabase (cdn.jsdelivr.net) NO se cachea aquí: va directo a la red.
 const RUNTIME_ASSETS = [
   'https://cdn.tailwindcss.com/',
   'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap',
-  'https://fonts.gstatic.com/',
-  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'
+  'https://fonts.gstatic.com/'
 ];
 
 self.addEventListener('install', (event) => {
@@ -64,9 +64,14 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // La API de Supabase (datos en la nube) siempre va directo a la red:
-  // nunca se debe responder desde caché ni guardar en caché.
-  if (url.hostname === 'supabase.co' || url.hostname.endsWith('.supabase.co')) {
+  // Supabase (API de datos) y el CDN de su librería siempre van directo a la red:
+  // el service worker no intercepta, no bloquea y no guarda en caché estas peticiones.
+  if (
+    url.hostname === 'supabase.co' ||
+    url.hostname.endsWith('.supabase.co') ||
+    url.hostname === 'cdn.jsdelivr.net' ||
+    url.hostname.endsWith('.cdn.jsdelivr.net')
+  ) {
     return;
   }
 
