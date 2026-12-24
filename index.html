@@ -699,6 +699,11 @@
     const MODELS_KEY = 'fantasia_impresa_models_v2';
     const ORDERS_KEY = 'fantasia_impresa_orders_v2';
 
+    // ==================== DATOS DE PAGO (CONFIGURABLES) ====================
+    // Se muestran en el resumen de WhatsApp solo si tienen valor.
+    let nequiNumber = '';
+    let bankKey = '';
+
     const DEFAULT_MODELS = [
       {
         id: 'fi-v60',
@@ -2097,22 +2102,34 @@
       const order = orders.find((o) => o.id === orderId);
       if (!order) return;
 
+      const items = order.items || [];
+      const totalPieces = items.reduce((sum, i) => sum + (Number(i.qty) || 0), 0);
+      const packagingCost = Math.max(0, Number(order.packagingCost) || 0);
+      const nequi = String(nequiNumber || '').trim();
+      const bank = String(bankKey || '').trim();
+
       const lines = [
         `*Fantasía Impresa — Resumen de pedido*`,
-        `Cliente: ${order.customer}`,
+        `¡Hola, ${order.customer}! Gracias por tu compra 💚`,
         ``,
-        ...(order.items || []).map((i) => `• ${i.qty}x ${i.name} — ${formatCOP(i.price * i.qty)}`),
-        ``
+        `*Detalle de tu pedido:*`,
+        ...items.map((i) => `• ${i.qty}x ${i.name} — ${formatCOP(i.price * i.qty)}${i.qty > 1 ? ` (${formatCOP(i.price)} c/u)` : ''}`),
+        `Total de piezas: ${totalPieces}`
       ];
 
-      const packagingCost = Math.max(0, Number(order.packagingCost) || 0);
-      if (packagingCost > 0) {
-        lines.push(`Embalaje / empaque: ${formatCOP(packagingCost)}`);
-      }
       if (order.notes) {
         lines.push(`Nota: ${order.notes}`);
       }
+      if (packagingCost > 0) {
+        lines.push(`Embalaje / empaque: ${formatCOP(packagingCost)}`);
+      }
       lines.push(`*Total a cobrar: ${formatCOP(order.totalPrice)}*`);
+
+      if (nequi || bank) {
+        lines.push(``, `*Medios de pago:*`);
+        if (nequi) lines.push(`• Nequi: ${nequi}`);
+        if (bank) lines.push(`• Llave bancaria: ${bank}`);
+      }
 
       const text = lines.join('\n');
       const textarea = document.createElement('textarea');
