@@ -246,6 +246,35 @@
 
     <!-- ==================== VIEW 2: PEDIDOS ==================== -->
     <section id="viewPedidos" class="hidden space-y-4">
+      <!-- Month Selector -->
+      <div class="rounded-2xl bg-surface border border-white/10 p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <label for="orderMonthInput" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Mes de los pedidos</label>
+          <button
+            id="orderMonthAllBtn"
+            type="button"
+            class="px-3 py-1 rounded-full text-xs font-semibold transition bg-surface text-slate-300 border border-white/10 hover:bg-surfaceHover"
+          >
+            Ver todos
+          </button>
+        </div>
+        <input
+          id="orderMonthInput"
+          type="month"
+          class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/10 text-white text-sm focus:outline-none focus:ring-2 focus:ring-forest-400 [color-scheme:dark]"
+        >
+        <div class="grid grid-cols-2 gap-2 pt-2.5 border-t border-white/10">
+          <div>
+            <span class="block text-[11px] text-slate-400 font-medium">Pedidos</span>
+            <span id="summaryMonthCount" class="block text-lg font-extrabold text-white mt-0.5">0</span>
+          </div>
+          <div class="text-right">
+            <span class="block text-[11px] text-slate-400 font-medium">Dinero total</span>
+            <span id="summaryMonthTotal" class="block text-lg font-extrabold text-forest-400 mt-0.5 truncate">$0</span>
+          </div>
+        </div>
+      </div>
+
       <!-- Quick Summary Cards -->
       <div class="grid grid-cols-3 gap-2.5">
         <div class="rounded-2xl bg-surface border border-white/10 p-3">
@@ -332,60 +361,6 @@
             >
           </div>
 
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label for="modelCost" class="block text-sm font-semibold text-slate-300 mb-1.5">Costo material *</label>
-              <div class="relative">
-                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-semibold">$</span>
-                <input
-                  id="modelCost"
-                  type="number"
-                  inputmode="numeric"
-                  min="0"
-                  step="100"
-                  required
-                  placeholder="5000"
-                  class="w-full pl-8 pr-3 py-3 rounded-xl bg-obsidian border border-white/10 text-white placeholder-slate-500 text-base focus:outline-none focus:ring-2 focus:ring-forest-400"
-                >
-              </div>
-            </div>
-            <div>
-              <label for="modelBasePrice" class="block text-sm font-semibold text-slate-300 mb-1.5">Precio base *</label>
-              <div class="relative">
-                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-semibold">$</span>
-                <input
-                  id="modelBasePrice"
-                  type="number"
-                  inputmode="numeric"
-                  min="0"
-                  step="100"
-                  required
-                  placeholder="22000"
-                  class="w-full pl-8 pr-3 py-3 rounded-xl bg-obsidian border border-white/10 text-white placeholder-slate-500 text-base focus:outline-none focus:ring-2 focus:ring-forest-400"
-                >
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <label for="modelPrice" class="block text-sm font-semibold text-slate-300 mb-1.5">Precio de venta (automático)</label>
-            <div class="relative">
-              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-forest-400 font-semibold">$</span>
-              <input
-                id="modelPrice"
-                type="number"
-                inputmode="numeric"
-                min="0"
-                step="500"
-                readonly
-                tabindex="-1"
-                placeholder="23500"
-                class="w-full pl-8 pr-3 py-3 rounded-xl bg-obsidian border border-forest-500/40 text-white placeholder-slate-500 text-base font-semibold focus:outline-none cursor-default"
-              >
-            </div>
-            <p class="text-[11px] text-slate-400 mt-1.5">Precio final: <strong class="text-forest-400">precio base + máquina/luz ($500/h)</strong>, redondeado al siguiente múltiplo de $500. Se actualiza solo al cambiar el precio base, las horas o los minutos.</p>
-          </div>
-
           <!-- Tiempo de impresión (base del costo operativo de máquina / luz) -->
           <div>
             <label class="block text-sm font-semibold text-slate-300 mb-1.5">Tiempo de impresión</label>
@@ -418,6 +393,61 @@
               </div>
             </div>
             <p class="text-[11px] text-slate-400 mt-1.5">Costo operativo automático: <strong class="text-forest-400">$500 COP por hora</strong> de impresión (máquina / luz).</p>
+          </div>
+
+          <!-- Filamento utilizado -->
+          <div>
+            <label class="block text-sm font-semibold text-slate-300 mb-1.5">Filamento utilizado</label>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="relative">
+                <input
+                  id="modelGrams"
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  step="any"
+                  required
+                  placeholder="48"
+                  aria-label="Gramos de filamento"
+                  class="w-full pl-4 pr-12 py-3 rounded-xl bg-obsidian border border-white/10 text-white placeholder-slate-500 text-base focus:outline-none focus:ring-2 focus:ring-forest-400"
+                >
+                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 pointer-events-none">g</span>
+              </div>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-semibold">$</span>
+                <input
+                  id="modelCostPerGram"
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  step="any"
+                  placeholder="80"
+                  aria-label="Costo por gramo"
+                  class="w-full pl-8 pr-16 py-3 rounded-xl bg-obsidian border border-white/10 text-white placeholder-slate-500 text-base focus:outline-none focus:ring-2 focus:ring-forest-400"
+                >
+                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 pointer-events-none">/g</span>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1.5">Costo de material: <strong class="text-forest-400">gramos × costo por gramo</strong> (valor por defecto $80 COP/g).</p>
+          </div>
+
+          <div>
+            <label for="modelPrice" class="block text-sm font-semibold text-slate-300 mb-1.5">Precio de venta (automático)</label>
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-forest-400 font-semibold">$</span>
+              <input
+                id="modelPrice"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                step="500"
+                readonly
+                tabindex="-1"
+                placeholder="0"
+                class="w-full pl-8 pr-3 py-3 rounded-xl bg-obsidian border border-forest-500/40 text-white placeholder-slate-500 text-base font-semibold focus:outline-none cursor-default"
+              >
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1.5">Precio final: <strong class="text-forest-400">(costo material × 2.5 + costo operativo)</strong>, redondeado al siguiente múltiplo de $500. Se actualiza automáticamente.</p>
           </div>
 
           <!-- Live Profit Preview -->
@@ -619,6 +649,12 @@
     // $500 COP por hora de impresión, calculado automáticamente desde el tiempo del modelo.
     const OPERATIONAL_COST_PER_HOUR = 500;
 
+    // ==================== COSTO DE MATERIAL ====================
+    // Costo configurable por gramo (valor por defecto $80 COP/g).
+    const DEFAULT_COST_PER_GRAM = 80;
+    const COST_PER_GRAM_KEY = 'fantasia_impresa_cost_per_gram_v1';
+    let costPerGram = DEFAULT_COST_PER_GRAM;
+
     function normalizePrintTime(hours, minutes) {
       const h = Math.max(0, Number(hours) || 0);
       const m = Math.max(0, Number(minutes) || 0);
@@ -687,48 +723,87 @@
       return '0m';
     }
 
-    // ==================== PRECIO DE VENTA AUTOMÁTICO ====================
-    // precioFinal = Math.ceil((precioBase + costoOperativo) / 500) * 500
-    // El costo de máquina / luz ($500/h) se suma una sola vez al precio base.
-    function calcFinalPrice(basePrice, operationalCost) {
-      const base = Math.max(0, Number(basePrice) || 0);
+    // ==================== CÁLCULO AUTOMÁTICO DE PRECIOS ====================
+    // costoMaterial = Math.round(gramos * costoPorGramo)
+    // costoOperativo = Math.round((horas + minutos / 60) * 500)
+    // precioVenta = Math.ceil(((costoMaterial * 2.5) + costoOperativo) / 500) * 500
+    // costoTotal = costoMaterial + costoOperativo
+    // ganancia = precioVenta - costoTotal
+    // margen = precioVenta > 0 ? Math.round((ganancia / precioVenta) * 100) : 0
+    function calcMaterialCost(grams, perGram) {
+      return Math.round(Math.max(0, Number(grams) || 0) * Math.max(0, Number(perGram) || 0));
+    }
+
+    function calcFinalPrice(materialCost, operationalCost) {
+      const material = Math.max(0, Number(materialCost) || 0);
       const operational = Math.max(0, Number(operationalCost) || 0);
-      return Math.max(0, Math.ceil((base + operational) / 500) * 500);
+      return Math.ceil(((material * 2.5) + operational) / 500) * 500;
+    }
+
+    function calcSaleMetrics(materialCost, operationalCost) {
+      const material = Math.max(0, Number(materialCost) || 0);
+      const operational = Math.max(0, Number(operationalCost) || 0);
+      const totalCost = material + operational;
+      const price = calcFinalPrice(material, operational);
+      const profit = price - totalCost;
+      const margin = price > 0 ? Math.round((profit / price) * 100) : 0;
+      return { materialCost: material, operationalCost: operational, totalCost, price, profit, margin };
+    }
+
+    function getModelCostPerGram(model) {
+      const stored = Number(model && model.costPerGram);
+      if (Number.isFinite(stored) && stored >= 0) return stored;
+      return costPerGram;
+    }
+
+    function getModelMaterialCost(model) {
+      if (!model || typeof model !== 'object') return 0;
+      const hasGrams =
+        model.grams !== undefined &&
+        model.grams !== null &&
+        model.grams !== '' &&
+        Number.isFinite(Number(model.grams));
+      if (hasGrams) {
+        return calcMaterialCost(model.grams, getModelCostPerGram(model));
+      }
+      // Modelos antiguos sin gramos: se mantiene su costo de material directo guardado.
+      const stored = Number(model.materialCost ?? model.cost);
+      return Number.isFinite(stored) && stored > 0 ? Math.round(stored) : 0;
     }
 
     function getModelTotalCost(model) {
-      return (Number(model && model.cost) || 0) + getModelOperationalCost(model);
-    }
-
-    // El precio base queda guardado en el modelo; si es un modelo antiguo sin
-    // basePrice, se toma su precio guardado como base solo la primera vez.
-    function getModelBasePrice(model) {
-      if (!model || typeof model !== 'object') return 0;
-      const hasStoredBase =
-        model.basePrice !== undefined &&
-        model.basePrice !== null &&
-        model.basePrice !== '' &&
-        Number.isFinite(Number(model.basePrice));
-      return Math.max(0, Number(hasStoredBase ? model.basePrice : model.price) || 0);
+      return getModelMaterialCost(model) + getModelOperationalCost(model);
     }
 
     function getModelPrice(model) {
-      return calcFinalPrice(getModelBasePrice(model), getModelOperationalCost(model));
+      return calcFinalPrice(getModelMaterialCost(model), getModelOperationalCost(model));
     }
 
     function normalizeModel(model) {
       if (!model || typeof model !== 'object') return model;
       const timeInfo = getModelTimeInfo(model);
       const operationalCost = getModelOperationalCost(model);
-      const basePrice = getModelBasePrice(model);
-      const price = calcFinalPrice(basePrice, operationalCost);
+      const materialCost = getModelMaterialCost(model);
+      const metrics = calcSaleMetrics(materialCost, operationalCost);
+      const hasGrams =
+        model.grams !== undefined &&
+        model.grams !== null &&
+        model.grams !== '' &&
+        Number.isFinite(Number(model.grams));
 
       const normalized = {
         ...model,
-        basePrice,
-        operationalCost,
-        price
+        cost: metrics.materialCost,
+        materialCost: metrics.materialCost,
+        operationalCost: metrics.operationalCost,
+        price: metrics.price,
+        profit: metrics.profit,
+        margin: metrics.margin
       };
+      if (hasGrams) {
+        normalized.grams = Math.max(0, Number(model.grams));
+        normalized.costPerGram = getModelCostPerGram(model);
+      }
       if (timeInfo.hasTime || model.printHours !== undefined || model.printMinutes !== undefined) {
         normalized.printHours = timeInfo.hours;
         normalized.printMinutes = timeInfo.minutes;
@@ -748,11 +823,68 @@
       return changed;
     }
 
+    // ==================== MES DE PEDIDOS ====================
+    const SPANISH_MONTHS = {
+      ene: 1, feb: 2, mar: 3, abr: 4, may: 5, jun: 6,
+      jul: 7, ago: 8, sep: 9, oct: 10, nov: 11, dic: 12
+    };
+
+    function getCurrentMonth() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function isValidMonthString(value) {
+      return typeof value === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+    }
+
+    function parseMonthFromDateString(dateStr) {
+      const text = String(dateStr || '').toLowerCase();
+      const isoMatch = text.match(/^(\d{4})-(\d{2})/);
+      if (isoMatch && isValidMonthString(`${isoMatch[1]}-${isoMatch[2]}`)) {
+        return `${isoMatch[1]}-${isoMatch[2]}`;
+      }
+      const monthMatch = text.match(/\b(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)[a-záéíóú]*\.?\b/);
+      const yearMatch = text.match(/\b(\d{4})\b/);
+      if (!monthMatch || !yearMatch) return null;
+      const month = SPANISH_MONTHS[monthMatch[1]];
+      return month ? `${yearMatch[1]}-${String(month).padStart(2, '0')}` : null;
+    }
+
+    function getOrderMonth(order) {
+      if (!order) return getCurrentMonth();
+      if (isValidMonthString(order.month)) return order.month;
+      if (order.createdAt) {
+        const created = new Date(order.createdAt);
+        if (!Number.isNaN(created.getTime())) {
+          return `${created.getFullYear()}-${String(created.getMonth() + 1).padStart(2, '0')}`;
+        }
+      }
+      return parseMonthFromDateString(order.date) || getCurrentMonth();
+    }
+
+    // Pedidos antiguos sin mes guardado: se asigna el mes de su fecha o el mes actual.
+    function normalizeOrders() {
+      let changed = false;
+      const normalized = orders.map((o) => {
+        if (!o || typeof o !== 'object') return o;
+        const month = getOrderMonth(o);
+        if (o.month !== month) {
+          changed = true;
+          return { ...o, month };
+        }
+        return o;
+      });
+      orders = normalized;
+      return changed;
+    }
+
     let models = [];
     let orders = [];
     let activeTab = 'catalogo';
     let searchQuery = '';
     let orderFilter = 'Todos';
+    let orderMonthFilter = getCurrentMonth();
     let draftOrderItems = [];
     let pendingDelete = { type: null, id: null };
 
@@ -779,6 +911,12 @@
     // Load & Save
     function loadData() {
       try {
+        const rawCostPerGram = localStorage.getItem(COST_PER_GRAM_KEY);
+        if (rawCostPerGram !== null) {
+          const parsedCost = Number(rawCostPerGram);
+          if (Number.isFinite(parsedCost) && parsedCost >= 0) costPerGram = parsedCost;
+        }
+
         const rawModels = localStorage.getItem(MODELS_KEY);
         if (rawModels) {
           const parsed = JSON.parse(rawModels);
@@ -799,6 +937,14 @@
         console.error('Error al cargar datos:', err);
         models = [...DEFAULT_MODELS];
         orders = [];
+      }
+    }
+
+    function saveCostPerGram() {
+      try {
+        localStorage.setItem(COST_PER_GRAM_KEY, String(costPerGram));
+      } catch (err) {
+        // Si falla localStorage, el valor sigue activo en memoria.
       }
     }
 
@@ -968,7 +1114,7 @@
       if (!client) throw new Error('No se pudo cargar la librería de Supabase (revisa tu conexión y recarga la página).');
 
       // Instantánea para que el upsert sea consistente aunque haya más cambios durante la red.
-      const snapshot = JSON.parse(JSON.stringify({ models, orders }));
+      const snapshot = JSON.parse(JSON.stringify({ models, orders, settings: { costPerGram } }));
       const { error } = await client
         .from(SUPABASE_TABLE)
         .upsert(
@@ -991,8 +1137,20 @@
       if (hasModels) models = remoteData.models;
       if (hasOrders) orders = remoteData.orders;
 
-      // Los modelos que llegan de Supabase también reciben el precio automático.
-      if (hasModels && typeof normalizeModels === 'function' && normalizeModels()) {
+      let remoteSettingsChanged = false;
+      if (remoteData.settings && remoteData.settings.costPerGram !== undefined) {
+        const remoteCostPerGram = Number(remoteData.settings.costPerGram);
+        if (Number.isFinite(remoteCostPerGram) && remoteCostPerGram >= 0 && remoteCostPerGram !== costPerGram) {
+          costPerGram = remoteCostPerGram;
+          saveCostPerGram();
+          remoteSettingsChanged = true;
+        }
+      }
+
+      // Los modelos y pedidos que llegan de Supabase también reciben los cálculos automáticos.
+      const modelsChanged = hasModels && normalizeModels();
+      const ordersChanged = hasOrders && normalizeOrders();
+      if (modelsChanged || ordersChanged || remoteSettingsChanged) {
         setPendingSync(true);
       }
 
@@ -1173,16 +1331,23 @@
 
       emptyEl.classList.add('hidden');
       listEl.innerHTML = filtered.map((m) => {
-        const materialCost = Number(m.cost) || 0;
+        const materialCost = getModelMaterialCost(m);
         const operationalCost = getModelOperationalCost(m);
         const totalCost = materialCost + operationalCost;
-        const basePrice = getModelBasePrice(m);
-        const price = getModelPrice(m);
+        const price = calcFinalPrice(materialCost, operationalCost);
         const profit = price - totalCost;
         const margin = price > 0 ? Math.round((profit / price) * 100) : 0;
         const profitClass = profit >= 0 ? 'text-forest-400' : 'text-rose-400';
         const timeInfo = getModelTimeInfo(m);
         const timeLabel = timeInfo.hasTime ? formatPrintTime(timeInfo.hours, timeInfo.minutes) : 'Sin tiempo';
+        const hasGrams =
+          m.grams !== undefined &&
+          m.grams !== null &&
+          m.grams !== '' &&
+          Number.isFinite(Number(m.grams));
+        const materialDetail = hasGrams
+          ? `${Number(m.grams)}g · ${formatCOP(getModelCostPerGram(m))}/g`
+          : 'Costo directo';
 
         return `
           <article class="animate-card rounded-2xl bg-surface border border-white/10 p-4 sm:p-5 hover:border-forest-500/40 transition">
@@ -1194,7 +1359,7 @@
               <div class="text-right shrink-0">
                 <span class="block text-[10px] uppercase tracking-wider font-semibold text-slate-400">Precio venta</span>
                 <span class="block text-2xl sm:text-3xl font-extrabold text-forest-400 leading-none mt-0.5">${formatCOP(price)}</span>
-                <span class="block text-[10px] font-semibold mt-1 text-emerald-300">Base ${formatCOP(basePrice)} + Máq/Luz</span>
+                <span class="block text-[10px] font-semibold mt-1 text-emerald-300">Material ×2.5 + Máq/Luz</span>
               </div>
             </div>
 
@@ -1202,6 +1367,7 @@
               <div class="bg-obsidian rounded-xl px-3 py-2 border border-white/5">
                 <span class="block text-[11px] text-slate-400">Material</span>
                 <span class="block text-sm font-bold text-slate-200">${formatCOP(materialCost)}</span>
+                <span class="block text-[10px] text-slate-500 mt-0.5">${materialDetail}</span>
               </div>
               <div class="bg-obsidian rounded-xl px-3 py-2 border border-white/5">
                 <span class="block text-[11px] text-slate-400">Máquina / Luz</span>
@@ -1242,29 +1408,25 @@
 
     // Model Modal Controls
     function updateModelPreview() {
-      const materialCost = Number(document.getElementById('modelCost').value) || 0;
-      const basePrice = Number(document.getElementById('modelBasePrice').value) || 0;
+      const grams = Number(document.getElementById('modelGrams').value) || 0;
+      const cpgInput = document.getElementById('modelCostPerGram');
+      const cpgRaw = cpgInput.value;
+      const cpg = cpgRaw === '' ? costPerGram : Math.max(0, Number(cpgRaw) || 0);
       const hours = Number(document.getElementById('modelPrintHours').value) || 0;
       const minutes = Number(document.getElementById('modelPrintMinutes').value) || 0;
-      const time = normalizePrintTime(hours, minutes);
-      const horasDecimales = time.hours + time.minutes / 60;
-      const operationalCost = Math.round(horasDecimales * OPERATIONAL_COST_PER_HOUR);
-      const totalCost = materialCost + operationalCost;
+      const materialCost = calcMaterialCost(grams, cpg);
+      const operationalCost = calcOperationalCost(hours, minutes);
+      const metrics = calcSaleMetrics(materialCost, operationalCost);
 
-      const priceInput = document.getElementById('modelPrice');
-      const price = calcFinalPrice(basePrice, operationalCost);
-      priceInput.value = price;
-      const profit = price - totalCost;
-      const margin = price > 0 ? Math.round((profit / price) * 100) : 0;
-
-      document.getElementById('modelPreviewMaterial').textContent = formatCOP(materialCost);
-      document.getElementById('modelPreviewOperational').textContent = formatCOP(operationalCost);
-      document.getElementById('modelPreviewTotalCost').textContent = formatCOP(totalCost);
+      document.getElementById('modelPrice').value = metrics.price;
+      document.getElementById('modelPreviewMaterial').textContent = formatCOP(metrics.materialCost);
+      document.getElementById('modelPreviewOperational').textContent = formatCOP(metrics.operationalCost);
+      document.getElementById('modelPreviewTotalCost').textContent = formatCOP(metrics.totalCost);
 
       const profitEl = document.getElementById('modelPreviewProfit');
-      profitEl.textContent = formatCOP(profit);
-      profitEl.className = `block text-lg font-extrabold ${profit >= 0 ? 'text-forest-400' : 'text-rose-400'}`;
-      document.getElementById('modelPreviewMargin').textContent = `${margin}%`;
+      profitEl.textContent = formatCOP(metrics.profit);
+      profitEl.className = `block text-lg font-extrabold ${metrics.profit >= 0 ? 'text-forest-400' : 'text-rose-400'}`;
+      document.getElementById('modelPreviewMargin').textContent = `${metrics.margin}%`;
     }
 
     function openModelModal(id = null) {
@@ -1277,16 +1439,28 @@
         document.getElementById('modelModalTitle').textContent = 'Editar modelo';
         document.getElementById('modelId').value = m.id;
         document.getElementById('modelName').value = m.name;
-        document.getElementById('modelCost').value = m.cost;
-        document.getElementById('modelBasePrice').value = getModelBasePrice(m);
-        document.getElementById('modelPrice').value = getModelPrice(m);
         document.getElementById('modelNotes').value = m.notes || '';
         const timeInfo = getModelTimeInfo(m);
         document.getElementById('modelPrintHours').value = timeInfo.hasTime ? timeInfo.hours : '';
         document.getElementById('modelPrintMinutes').value = timeInfo.hasTime ? timeInfo.minutes : '';
+        const modelCpg = getModelCostPerGram(m);
+        document.getElementById('modelCostPerGram').value = modelCpg;
+        const hasGrams =
+          m.grams !== undefined &&
+          m.grams !== null &&
+          m.grams !== '' &&
+          Number.isFinite(Number(m.grams));
+        if (hasGrams) {
+          document.getElementById('modelGrams').value = Number(m.grams);
+        } else {
+          const materialCost = getModelMaterialCost(m);
+          const derivedGrams = modelCpg > 0 ? Math.round((materialCost / modelCpg) * 100) / 100 : 0;
+          document.getElementById('modelGrams').value = derivedGrams;
+        }
       } else {
         document.getElementById('modelModalTitle').textContent = 'Nuevo modelo';
         document.getElementById('modelId').value = '';
+        document.getElementById('modelCostPerGram').value = costPerGram;
       }
 
       updateModelPreview();
@@ -1302,28 +1476,47 @@
       e.preventDefault();
       const id = document.getElementById('modelId').value.trim();
       const name = document.getElementById('modelName').value.trim();
-      const cost = Math.max(0, Number(document.getElementById('modelCost').value) || 0);
-      const basePrice = Math.max(0, Number(document.getElementById('modelBasePrice').value) || 0);
       const notes = document.getElementById('modelNotes').value.trim();
+      const grams = Math.max(0, Number(document.getElementById('modelGrams').value) || 0);
+      const cpgRaw = document.getElementById('modelCostPerGram').value;
+      const modelCpg = cpgRaw === '' ? costPerGram : Math.max(0, Number(cpgRaw) || 0);
       const rawHours = Math.max(0, Number(document.getElementById('modelPrintHours').value) || 0);
       const rawMinutes = Math.max(0, Number(document.getElementById('modelPrintMinutes').value) || 0);
       const printTime = normalizePrintTime(rawHours, rawMinutes);
       const printHours = printTime.hours;
       const printMinutes = printTime.minutes;
-      const horasDecimales = printHours + printMinutes / 60;
-      const operationalCost = Math.round(horasDecimales * OPERATIONAL_COST_PER_HOUR);
-      const price = calcFinalPrice(basePrice, operationalCost);
+      const materialCost = calcMaterialCost(grams, modelCpg);
+      const operationalCost = calcOperationalCost(printHours, printMinutes);
+      const metrics = calcSaleMetrics(materialCost, operationalCost);
 
       if (!name) return;
+
+      costPerGram = modelCpg;
+      saveCostPerGram();
+
+      const modelData = {
+        name,
+        grams,
+        costPerGram: modelCpg,
+        cost: metrics.materialCost,
+        materialCost: metrics.materialCost,
+        operationalCost: metrics.operationalCost,
+        price: metrics.price,
+        profit: metrics.profit,
+        margin: metrics.margin,
+        notes,
+        printHours,
+        printMinutes
+      };
 
       if (id) {
         const idx = models.findIndex((m) => m.id === id);
         if (idx !== -1) {
-          models[idx] = { id, name, cost, basePrice, price, notes, printHours, printMinutes, operationalCost };
+          models[idx] = { id, ...modelData };
           showToast('Modelo actualizado');
         }
       } else {
-        models.unshift({ id: 'fi-m-' + Date.now(), name, cost, basePrice, price, notes, printHours, printMinutes, operationalCost });
+        models.unshift({ id: 'fi-m-' + Date.now(), ...modelData });
         showToast('Modelo guardado');
       }
 
@@ -1332,21 +1525,42 @@
       closeModelModal();
     });
 
+    function updateOrderMonthUI() {
+      const input = document.getElementById('orderMonthInput');
+      const allBtn = document.getElementById('orderMonthAllBtn');
+      if (!input || !allBtn) return;
+      const isAll = orderMonthFilter === 'Todos';
+      input.value = isAll ? '' : orderMonthFilter;
+      input.classList.toggle('opacity-50', isAll);
+      allBtn.className = isAll
+        ? 'px-3 py-1 rounded-full text-xs font-semibold transition bg-forest-600 text-white'
+        : 'px-3 py-1 rounded-full text-xs font-semibold transition bg-surface text-slate-300 border border-white/10 hover:bg-surfaceHover';
+    }
+
     // ==================== RENDER: PEDIDOS ====================
     function renderOrders() {
       const listEl = document.getElementById('ordersList');
       const emptyEl = document.getElementById('emptyOrdersState');
 
-      const pendingOrders = orders.filter((o) => o.status === 'Pendiente');
-      const pendingTotal = pendingOrders.reduce((sum, o) => sum + (Number(o.totalPrice) || 0), 0);
-      const totalProfit = orders.reduce((sum, o) => sum + (Number(o.totalProfit) || 0), 0);
+      const globalPendingOrders = orders.filter((o) => o.status === 'Pendiente');
+      document.getElementById('ordersBadge').textContent = globalPendingOrders.length;
 
-      document.getElementById('ordersBadge').textContent = pendingOrders.length;
+      const monthOrders = orderMonthFilter === 'Todos'
+        ? orders
+        : orders.filter((o) => getOrderMonth(o) === orderMonthFilter);
+      const monthTotal = monthOrders.reduce((sum, o) => sum + (Number(o.totalPrice) || 0), 0);
+
+      const pendingOrders = monthOrders.filter((o) => o.status === 'Pendiente');
+      const pendingTotal = pendingOrders.reduce((sum, o) => sum + (Number(o.totalPrice) || 0), 0);
+      const totalProfit = monthOrders.reduce((sum, o) => sum + (Number(o.totalProfit) || 0), 0);
+
+      document.getElementById('summaryMonthCount').textContent = monthOrders.length;
+      document.getElementById('summaryMonthTotal').textContent = formatCOP(monthTotal);
       document.getElementById('summaryPendingCount').textContent = pendingOrders.length;
       document.getElementById('summaryPendingTotal').textContent = formatCOP(pendingTotal);
       document.getElementById('summaryTotalProfit').textContent = formatCOP(totalProfit);
 
-      const filtered = orders.filter((o) =>
+      const filtered = monthOrders.filter((o) =>
         orderFilter === 'Todos' || o.status === orderFilter
       );
 
@@ -1469,7 +1683,7 @@
       if (existing) {
         existing.qty += 1;
       } else {
-        const materialCost = Number(model.cost) || 0;
+        const materialCost = getModelMaterialCost(model);
         const operationalCost = getModelOperationalCost(model);
         draftOrderItems.push({
           modelId: model.id,
@@ -1543,16 +1757,20 @@
 
       const totalCost = draftOrderItems.reduce((s, i) => s + i.cost * i.qty, 0);
       const totalPrice = draftOrderItems.reduce((s, i) => s + i.price * i.qty, 0);
-      const dateStr = new Date().toLocaleDateString('es-CO', {
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('es-CO', {
         day: '2-digit',
         month: 'short',
         year: 'numeric'
       });
+      const monthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
       orders.unshift({
         id: 'fi-o-' + Date.now(),
         customer,
         date: dateStr,
+        month: monthStr,
+        createdAt: now.toISOString(),
         notes,
         status: 'Pendiente',
         items: draftOrderItems.map((i) => ({ ...i })),
@@ -1560,6 +1778,10 @@
         totalPrice,
         totalProfit: totalPrice - totalCost
       });
+      if (orderMonthFilter !== 'Todos' && orderMonthFilter !== monthStr) {
+        orderMonthFilter = monthStr;
+        updateOrderMonthUI();
+      }
 
       saveOrders();
       renderOrders();
@@ -1678,10 +1900,25 @@
       });
     });
 
-    document.getElementById('modelCost').addEventListener('input', updateModelPreview);
-    document.getElementById('modelBasePrice').addEventListener('input', updateModelPreview);
+    document.getElementById('modelGrams').addEventListener('input', updateModelPreview);
+    document.getElementById('modelCostPerGram').addEventListener('input', updateModelPreview);
     document.getElementById('modelPrintHours').addEventListener('input', updateModelPreview);
     document.getElementById('modelPrintMinutes').addEventListener('input', updateModelPreview);
+
+    const orderMonthInput = document.getElementById('orderMonthInput');
+    const orderMonthAllBtn = document.getElementById('orderMonthAllBtn');
+
+    orderMonthInput.addEventListener('change', () => {
+      orderMonthFilter = isValidMonthString(orderMonthInput.value) ? orderMonthInput.value : 'Todos';
+      updateOrderMonthUI();
+      renderOrders();
+    });
+
+    orderMonthAllBtn.addEventListener('click', () => {
+      orderMonthFilter = 'Todos';
+      updateOrderMonthUI();
+      renderOrders();
+    });
 
     // Unified JSON Export / Import (Catalog + Orders)
     document.getElementById('exportBtn').addEventListener('click', () => {
@@ -1721,6 +1958,7 @@
             throw new Error('Formato inválido');
           }
           normalizeModels();
+          normalizeOrders();
           saveModels();
           saveOrders();
           renderModels();
@@ -1738,6 +1976,7 @@
     // Init
     loadData();
     const pricingChanged = normalizeModels();
+    const ordersMonthChanged = normalizeOrders();
     if (pricingChanged) {
       try {
         localStorage.setItem(MODELS_KEY, JSON.stringify(models));
@@ -1745,9 +1984,17 @@
         console.warn('No se pudo guardar el precio automático en localStorage:', err);
       }
     }
+    if (ordersMonthChanged) {
+      try {
+        localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+      } catch (err) {
+        console.warn('No se pudo guardar el mes de los pedidos en localStorage:', err);
+      }
+    }
+    updateOrderMonthUI();
     renderModels();
     renderOrders();
-    if (pricingChanged) queueCloudPush();
+    if (pricingChanged || ordersMonthChanged) queueCloudPush();
 
     // Sincronización: primero se pinta lo local (arriba) y luego se consulta Supabase.
     document.getElementById('syncStatus').addEventListener('click', () => {
