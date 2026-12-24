@@ -431,8 +431,74 @@
             <p class="text-[11px] text-slate-400 mt-1.5">Costo de material: <strong class="text-forest-400">gramos × costo por gramo</strong> (valor por defecto $80 COP/g).</p>
           </div>
 
+          <!-- Tipo de venta -->
           <div>
-            <label for="modelPrice" class="block text-sm font-semibold text-slate-300 mb-1.5">Precio de venta (automático)</label>
+            <label for="modelSaleType" class="block text-sm font-semibold text-slate-300 mb-1.5">Tipo de venta</label>
+            <select
+              id="modelSaleType"
+              class="w-full px-4 py-3 rounded-xl bg-obsidian border border-white/10 text-white text-base focus:outline-none focus:ring-2 focus:ring-forest-400"
+            >
+              <option value="retail">Al detal · ×2.5</option>
+              <option value="wholesale">Al por mayor · ×2</option>
+            </select>
+          </div>
+
+          <!-- Posprocesado y extras -->
+          <div class="p-3.5 rounded-2xl bg-obsidian border border-white/10 space-y-3">
+            <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Posprocesado y extras (opcional)</span>
+
+            <div class="space-y-2">
+              <label class="flex items-center gap-2.5 text-sm text-slate-200 cursor-pointer">
+                <input id="modelExtraPinturaEnabled" type="checkbox" class="w-4 h-4 rounded accent-emerald-500">
+                <span>Pintura / lijado</span>
+              </label>
+              <div id="modelExtraPinturaField" class="hidden relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-semibold">$</span>
+                <input id="modelExtraPinturaValue" type="number" inputmode="numeric" min="0" step="100" placeholder="0" aria-label="Valor pintura o lijado" class="w-full pl-8 pr-3 py-2.5 rounded-xl bg-surface border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400">
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <label class="flex items-center gap-2.5 text-sm text-slate-200 cursor-pointer">
+                <input id="modelExtraLedEnabled" type="checkbox" class="w-4 h-4 rounded accent-emerald-500">
+                <span>Luces LED / lámpara</span>
+              </label>
+              <div id="modelExtraLedField" class="hidden relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-semibold">$</span>
+                <input id="modelExtraLedValue" type="number" inputmode="numeric" min="0" step="100" placeholder="0" aria-label="Valor luces LED o lámpara" class="w-full pl-8 pr-3 py-2.5 rounded-xl bg-surface border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400">
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <label class="flex items-center gap-2.5 text-sm text-slate-200 cursor-pointer">
+                <input id="modelExtraArgollaEnabled" type="checkbox" class="w-4 h-4 rounded accent-emerald-500">
+                <span>Argolla / herraje de llavero</span>
+              </label>
+              <div id="modelExtraArgollaField" class="hidden relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-semibold">$</span>
+                <input id="modelExtraArgollaValue" type="number" inputmode="numeric" min="0" step="100" placeholder="0" aria-label="Valor argolla o herraje" class="w-full pl-8 pr-3 py-2.5 rounded-xl bg-surface border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400">
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <label class="flex items-center gap-2.5 text-sm text-slate-200 cursor-pointer">
+                <input id="modelExtraOtroEnabled" type="checkbox" class="w-4 h-4 rounded accent-emerald-500">
+                <span>Otro extra opcional</span>
+              </label>
+              <div id="modelExtraOtroField" class="hidden space-y-2">
+                <input id="modelExtraOtroName" type="text" maxlength="60" placeholder="Nombre del extra (ej. base de madera)" aria-label="Nombre del otro extra" class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400">
+                <div class="relative">
+                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-semibold">$</span>
+                  <input id="modelExtraOtroValue" type="number" inputmode="numeric" min="0" step="100" placeholder="0" aria-label="Valor del otro extra" class="w-full pl-8 pr-3 py-2.5 rounded-xl bg-surface border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label for="modelPrice" class="block text-sm font-semibold text-slate-300 mb-1.5">
+              Precio de venta (automático) · <span id="modelPriceSaleType" class="text-forest-400">Al detal · ×2.5</span>
+            </label>
             <div class="relative">
               <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-forest-400 font-semibold">$</span>
               <input
@@ -447,7 +513,7 @@
                 class="w-full pl-8 pr-3 py-3 rounded-xl bg-obsidian border border-forest-500/40 text-white placeholder-slate-500 text-base font-semibold focus:outline-none cursor-default"
               >
             </div>
-            <p class="text-[11px] text-slate-400 mt-1.5">Precio final: <strong class="text-forest-400">(costo material × 2.5 + costo operativo)</strong>, redondeado al siguiente múltiplo de $500. Se actualiza automáticamente.</p>
+            <p class="text-[11px] text-slate-400 mt-1.5">Precio final: <strong class="text-forest-400">(costo material × multiplicador + costo operativo + extras)</strong>, redondeado al siguiente múltiplo de $500. Se actualiza automáticamente.</p>
           </div>
 
           <!-- Live Profit Preview -->
@@ -465,6 +531,10 @@
                 <span class="block text-[11px] text-slate-400">Costo total</span>
                 <span id="modelPreviewTotalCost" class="block text-sm font-bold text-white">$0</span>
               </div>
+            </div>
+            <div id="modelPreviewExtrasRow" class="items-center justify-between gap-2 pt-2 border-t border-white/10 text-xs" style="display:none">
+              <span class="text-slate-400">Extras / Posprocesado</span>
+              <span id="modelPreviewExtras" class="font-bold text-amber-300">$0</span>
             </div>
             <div class="flex items-center justify-between pt-2.5 border-t border-white/10">
               <div>
@@ -723,31 +793,106 @@
       return '0m';
     }
 
+    // ==================== TIPO DE VENTA Y EXTRAS ====================
+    const SALE_TYPES = {
+      retail: { saleType: 'retail', multiplier: 2.5, label: 'Al detal · ×2.5' },
+      wholesale: { saleType: 'wholesale', multiplier: 2, label: 'Al por mayor · ×2' }
+    };
+
+    function getSaleTypeInfo(saleType, multiplier) {
+      if (saleType === 'retail' || saleType === 'wholesale') return { ...SALE_TYPES[saleType] };
+      const numericMultiplier = Number(multiplier);
+      if (Number.isFinite(numericMultiplier) && numericMultiplier === 2) return { ...SALE_TYPES.wholesale };
+      return { ...SALE_TYPES.retail };
+    }
+
+    function getModelSaleInfo(model) {
+      if (!model || typeof model !== 'object') return { ...SALE_TYPES.retail };
+      return getSaleTypeInfo(model.saleType, model.multiplier);
+    }
+
+    function createEmptyExtras() {
+      return {
+        pintura: { enabled: false, value: 0 },
+        led: { enabled: false, value: 0 },
+        argolla: { enabled: false, value: 0 },
+        otro: { enabled: false, name: '', value: 0 }
+      };
+    }
+
+    function normalizeExtras(raw) {
+      const extras = createEmptyExtras();
+      if (!raw || typeof raw !== 'object') return extras;
+      ['pintura', 'led', 'argolla', 'otro'].forEach((key) => {
+        const src = raw[key];
+        if (src === undefined || src === null) return;
+        if (typeof src === 'number' || typeof src === 'string') {
+          const value = Math.max(0, Number(src) || 0);
+          extras[key].enabled = value > 0;
+          extras[key].value = value;
+        } else if (typeof src === 'object') {
+          const value = Math.max(0, Number(src.value ?? src.valor) || 0);
+          extras[key].enabled = src.enabled !== undefined ? Boolean(src.enabled) : value > 0;
+          extras[key].value = value;
+          if (key === 'otro') extras[key].name = String(src.name ?? src.nombre ?? '').trim();
+        }
+      });
+      return extras;
+    }
+
+    function getExtrasCost(extrasInput) {
+      const extras = normalizeExtras(extrasInput && extrasInput.extras ? extrasInput.extras : extrasInput);
+      return ['pintura', 'led', 'argolla', 'otro'].reduce(
+        (sum, key) => sum + (extras[key].enabled ? extras[key].value : 0),
+        0
+      );
+    }
+
+    function getModelExtras(model) {
+      return normalizeExtras(model && model.extras);
+    }
+
+    function getModelExtrasCost(model) {
+      return getExtrasCost(getModelExtras(model));
+    }
+
     // ==================== CÁLCULO AUTOMÁTICO DE PRECIOS ====================
     // costoMaterial = Math.round(gramos * costoPorGramo)
     // costoOperativo = Math.round((horas + minutos / 60) * 500)
-    // precioVenta = Math.ceil(((costoMaterial * 2.5) + costoOperativo) / 500) * 500
-    // costoTotal = costoMaterial + costoOperativo
+    // costoTotal = costoMaterial + costoOperativo + extrasCost
+    // precioVenta = Math.ceil(((costoMaterial * multiplier) + costoOperativo + extrasCost) / 500) * 500
     // ganancia = precioVenta - costoTotal
     // margen = precioVenta > 0 ? Math.round((ganancia / precioVenta) * 100) : 0
     function calcMaterialCost(grams, perGram) {
       return Math.round(Math.max(0, Number(grams) || 0) * Math.max(0, Number(perGram) || 0));
     }
 
-    function calcFinalPrice(materialCost, operationalCost) {
+    function calcFinalPrice(materialCost, operationalCost, extrasCost = 0, multiplier = 2.5) {
       const material = Math.max(0, Number(materialCost) || 0);
       const operational = Math.max(0, Number(operationalCost) || 0);
-      return Math.ceil(((material * 2.5) + operational) / 500) * 500;
+      const extras = Math.max(0, Number(extrasCost) || 0);
+      const mult = Number(multiplier) > 0 ? Number(multiplier) : 2.5;
+      return Math.ceil(((material * mult) + operational + extras) / 500) * 500;
     }
 
-    function calcSaleMetrics(materialCost, operationalCost) {
+    function calcSaleMetrics(materialCost, operationalCost, extrasCost = 0, multiplier = 2.5) {
       const material = Math.max(0, Number(materialCost) || 0);
       const operational = Math.max(0, Number(operationalCost) || 0);
-      const totalCost = material + operational;
-      const price = calcFinalPrice(material, operational);
+      const extras = Math.max(0, Number(extrasCost) || 0);
+      const totalCost = material + operational + extras;
+      const price = calcFinalPrice(material, operational, extras, multiplier);
       const profit = price - totalCost;
       const margin = price > 0 ? Math.round((profit / price) * 100) : 0;
-      return { materialCost: material, operationalCost: operational, totalCost, price, profit, margin };
+      return {
+        materialCost: material,
+        operationalCost: operational,
+        extrasCost: extras,
+        multiplier: Number(multiplier) > 0 ? Number(multiplier) : 2.5,
+        totalCost,
+        price,
+        profit,
+        margin
+      };
     }
 
     function getModelCostPerGram(model) {
@@ -772,11 +917,17 @@
     }
 
     function getModelTotalCost(model) {
-      return getModelMaterialCost(model) + getModelOperationalCost(model);
+      return getModelMaterialCost(model) + getModelOperationalCost(model) + getModelExtrasCost(model);
     }
 
     function getModelPrice(model) {
-      return calcFinalPrice(getModelMaterialCost(model), getModelOperationalCost(model));
+      const saleInfo = getModelSaleInfo(model);
+      return calcFinalPrice(
+        getModelMaterialCost(model),
+        getModelOperationalCost(model),
+        getModelExtrasCost(model),
+        saleInfo.multiplier
+      );
     }
 
     function normalizeModel(model) {
@@ -784,7 +935,10 @@
       const timeInfo = getModelTimeInfo(model);
       const operationalCost = getModelOperationalCost(model);
       const materialCost = getModelMaterialCost(model);
-      const metrics = calcSaleMetrics(materialCost, operationalCost);
+      const saleInfo = getModelSaleInfo(model);
+      const extras = getModelExtras(model);
+      const extrasCost = getExtrasCost(extras);
+      const metrics = calcSaleMetrics(materialCost, operationalCost, extrasCost, saleInfo.multiplier);
       const hasGrams =
         model.grams !== undefined &&
         model.grams !== null &&
@@ -793,6 +947,10 @@
 
       const normalized = {
         ...model,
+        saleType: saleInfo.saleType,
+        multiplier: saleInfo.multiplier,
+        extras,
+        extrasCost,
         cost: metrics.materialCost,
         materialCost: metrics.materialCost,
         operationalCost: metrics.operationalCost,
@@ -1333,10 +1491,13 @@
       listEl.innerHTML = filtered.map((m) => {
         const materialCost = getModelMaterialCost(m);
         const operationalCost = getModelOperationalCost(m);
-        const totalCost = materialCost + operationalCost;
-        const price = calcFinalPrice(materialCost, operationalCost);
-        const profit = price - totalCost;
-        const margin = price > 0 ? Math.round((profit / price) * 100) : 0;
+        const saleInfo = getModelSaleInfo(m);
+        const extrasCost = getModelExtrasCost(m);
+        const metrics = calcSaleMetrics(materialCost, operationalCost, extrasCost, saleInfo.multiplier);
+        const totalCost = metrics.totalCost;
+        const price = metrics.price;
+        const profit = metrics.profit;
+        const margin = metrics.margin;
         const profitClass = profit >= 0 ? 'text-forest-400' : 'text-rose-400';
         const timeInfo = getModelTimeInfo(m);
         const timeLabel = timeInfo.hasTime ? formatPrintTime(timeInfo.hours, timeInfo.minutes) : 'Sin tiempo';
@@ -1357,11 +1518,18 @@
                 <p class="text-xs text-slate-400 mt-1">${m.notes ? escapeHtml(m.notes) : '<span class="italic text-slate-500">Sin notas adicionales</span>'}</p>
               </div>
               <div class="text-right shrink-0">
-                <span class="block text-[10px] uppercase tracking-wider font-semibold text-slate-400">Precio venta</span>
+                <span class="block text-[10px] uppercase tracking-wider font-semibold text-slate-400">Precio venta · <strong class="text-emerald-300">${saleInfo.label}</strong></span>
                 <span class="block text-2xl sm:text-3xl font-extrabold text-forest-400 leading-none mt-0.5">${formatCOP(price)}</span>
-                <span class="block text-[10px] font-semibold mt-1 text-emerald-300">Material ×2.5 + Máq/Luz</span>
+                <span class="block text-[10px] font-semibold mt-1 text-emerald-300">Material ×${saleInfo.multiplier} + Máq/Luz</span>
               </div>
             </div>
+
+            ${extrasCost > 0 ? `
+            <div class="flex items-center justify-between gap-2 mt-3 rounded-xl bg-obsidian border border-white/5 px-3 py-2">
+              <span class="text-[11px] text-slate-400">Extras / Posprocesado</span>
+              <span class="text-sm font-bold text-amber-300">${formatCOP(extrasCost)}</span>
+            </div>
+            ` : ''}
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 pt-3.5 border-t border-white/10">
               <div class="bg-obsidian rounded-xl px-3 py-2 border border-white/5">
@@ -1407,6 +1575,43 @@
     }
 
     // Model Modal Controls
+    function updateExtrasVisibility() {
+      const pairs = [
+        ['modelExtraPinturaEnabled', 'modelExtraPinturaField'],
+        ['modelExtraLedEnabled', 'modelExtraLedField'],
+        ['modelExtraArgollaEnabled', 'modelExtraArgollaField'],
+        ['modelExtraOtroEnabled', 'modelExtraOtroField']
+      ];
+      pairs.forEach(([checkboxId, fieldId]) => {
+        const checkbox = document.getElementById(checkboxId);
+        const field = document.getElementById(fieldId);
+        if (checkbox && field) field.classList.toggle('hidden', !checkbox.checked);
+      });
+    }
+
+    function readModelExtrasFromForm() {
+      const readValue = (id) => Math.max(0, Number(document.getElementById(id).value) || 0);
+      return {
+        pintura: {
+          enabled: document.getElementById('modelExtraPinturaEnabled').checked,
+          value: readValue('modelExtraPinturaValue')
+        },
+        led: {
+          enabled: document.getElementById('modelExtraLedEnabled').checked,
+          value: readValue('modelExtraLedValue')
+        },
+        argolla: {
+          enabled: document.getElementById('modelExtraArgollaEnabled').checked,
+          value: readValue('modelExtraArgollaValue')
+        },
+        otro: {
+          enabled: document.getElementById('modelExtraOtroEnabled').checked,
+          name: document.getElementById('modelExtraOtroName').value.trim(),
+          value: readValue('modelExtraOtroValue')
+        }
+      };
+    }
+
     function updateModelPreview() {
       const grams = Number(document.getElementById('modelGrams').value) || 0;
       const cpgInput = document.getElementById('modelCostPerGram');
@@ -1414,14 +1619,22 @@
       const cpg = cpgRaw === '' ? costPerGram : Math.max(0, Number(cpgRaw) || 0);
       const hours = Number(document.getElementById('modelPrintHours').value) || 0;
       const minutes = Number(document.getElementById('modelPrintMinutes').value) || 0;
+      const saleInfo = getSaleTypeInfo(document.getElementById('modelSaleType').value);
+      const extras = readModelExtrasFromForm();
+      const extrasCost = getExtrasCost(extras);
       const materialCost = calcMaterialCost(grams, cpg);
       const operationalCost = calcOperationalCost(hours, minutes);
-      const metrics = calcSaleMetrics(materialCost, operationalCost);
+      const metrics = calcSaleMetrics(materialCost, operationalCost, extrasCost, saleInfo.multiplier);
 
       document.getElementById('modelPrice').value = metrics.price;
+      document.getElementById('modelPriceSaleType').textContent = saleInfo.label;
       document.getElementById('modelPreviewMaterial').textContent = formatCOP(metrics.materialCost);
       document.getElementById('modelPreviewOperational').textContent = formatCOP(metrics.operationalCost);
       document.getElementById('modelPreviewTotalCost').textContent = formatCOP(metrics.totalCost);
+
+      const extrasRow = document.getElementById('modelPreviewExtrasRow');
+      extrasRow.style.display = metrics.extrasCost > 0 ? 'flex' : 'none';
+      document.getElementById('modelPreviewExtras').textContent = formatCOP(metrics.extrasCost);
 
       const profitEl = document.getElementById('modelPreviewProfit');
       profitEl.textContent = formatCOP(metrics.profit);
@@ -1444,7 +1657,19 @@
         document.getElementById('modelPrintHours').value = timeInfo.hasTime ? timeInfo.hours : '';
         document.getElementById('modelPrintMinutes').value = timeInfo.hasTime ? timeInfo.minutes : '';
         const modelCpg = getModelCostPerGram(m);
+        const saleInfo = getModelSaleInfo(m);
+        const extras = getModelExtras(m);
+        document.getElementById('modelSaleType').value = saleInfo.saleType;
         document.getElementById('modelCostPerGram').value = modelCpg;
+        document.getElementById('modelExtraPinturaEnabled').checked = extras.pintura.enabled;
+        document.getElementById('modelExtraPinturaValue').value = extras.pintura.value || '';
+        document.getElementById('modelExtraLedEnabled').checked = extras.led.enabled;
+        document.getElementById('modelExtraLedValue').value = extras.led.value || '';
+        document.getElementById('modelExtraArgollaEnabled').checked = extras.argolla.enabled;
+        document.getElementById('modelExtraArgollaValue').value = extras.argolla.value || '';
+        document.getElementById('modelExtraOtroEnabled').checked = extras.otro.enabled;
+        document.getElementById('modelExtraOtroName').value = extras.otro.name || '';
+        document.getElementById('modelExtraOtroValue').value = extras.otro.value || '';
         const hasGrams =
           m.grams !== undefined &&
           m.grams !== null &&
@@ -1460,9 +1685,11 @@
       } else {
         document.getElementById('modelModalTitle').textContent = 'Nuevo modelo';
         document.getElementById('modelId').value = '';
+        document.getElementById('modelSaleType').value = 'retail';
         document.getElementById('modelCostPerGram').value = costPerGram;
       }
 
+      updateExtrasVisibility();
       updateModelPreview();
       document.getElementById('modelModal').classList.remove('hidden');
       setTimeout(() => document.getElementById('modelName').focus(), 80);
@@ -1485,9 +1712,12 @@
       const printTime = normalizePrintTime(rawHours, rawMinutes);
       const printHours = printTime.hours;
       const printMinutes = printTime.minutes;
+      const saleInfo = getSaleTypeInfo(document.getElementById('modelSaleType').value);
+      const extras = normalizeExtras(readModelExtrasFromForm());
+      const extrasCost = getExtrasCost(extras);
       const materialCost = calcMaterialCost(grams, modelCpg);
       const operationalCost = calcOperationalCost(printHours, printMinutes);
-      const metrics = calcSaleMetrics(materialCost, operationalCost);
+      const metrics = calcSaleMetrics(materialCost, operationalCost, extrasCost, saleInfo.multiplier);
 
       if (!name) return;
 
@@ -1498,6 +1728,10 @@
         name,
         grams,
         costPerGram: modelCpg,
+        saleType: saleInfo.saleType,
+        multiplier: saleInfo.multiplier,
+        extras,
+        extrasCost,
         cost: metrics.materialCost,
         materialCost: metrics.materialCost,
         operationalCost: metrics.operationalCost,
@@ -1685,12 +1919,14 @@
       } else {
         const materialCost = getModelMaterialCost(model);
         const operationalCost = getModelOperationalCost(model);
+        const extrasCost = getModelExtrasCost(model);
         draftOrderItems.push({
           modelId: model.id,
           name: model.name,
-          cost: materialCost + operationalCost,
+          cost: materialCost + operationalCost + extrasCost,
           materialCost,
           operationalCost,
+          extrasCost,
           price: getModelPrice(model),
           qty: 1
         });
@@ -1719,11 +1955,12 @@
           const operationalCost = item.operationalCost !== undefined
             ? (Number(item.operationalCost) || 0)
             : Math.max(0, (Number(item.cost) || 0) - materialCost);
+          const extrasCost = Number(item.extrasCost) || 0;
           return `
           <div class="flex items-center justify-between gap-2 bg-surface border border-white/10 rounded-xl px-3 py-2">
             <div class="min-w-0 flex-1">
               <p class="text-sm font-semibold text-white truncate">${escapeHtml(item.name)}</p>
-              <p class="text-[11px] text-slate-400">Unit: ${formatCOP(item.price)} • Mat: ${formatCOP(materialCost)} • Máq/Luz: ${formatCOP(operationalCost)}</p>
+              <p class="text-[11px] text-slate-400">Unit: ${formatCOP(item.price)} • Mat: ${formatCOP(materialCost)} • Máq/Luz: ${formatCOP(operationalCost)}${extrasCost > 0 ? ` • Extras: ${formatCOP(extrasCost)}` : ''}</p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" onclick="changeDraftItemQty(${idx}, -1)" class="w-8 h-8 rounded-lg bg-obsidian border border-white/10 text-white font-bold hover:bg-white/10 transition">−</button>
@@ -1904,6 +2141,17 @@
     document.getElementById('modelCostPerGram').addEventListener('input', updateModelPreview);
     document.getElementById('modelPrintHours').addEventListener('input', updateModelPreview);
     document.getElementById('modelPrintMinutes').addEventListener('input', updateModelPreview);
+    document.getElementById('modelSaleType').addEventListener('change', updateModelPreview);
+    document.getElementById('modelExtraPinturaValue').addEventListener('input', updateModelPreview);
+    document.getElementById('modelExtraLedValue').addEventListener('input', updateModelPreview);
+    document.getElementById('modelExtraArgollaValue').addEventListener('input', updateModelPreview);
+    document.getElementById('modelExtraOtroValue').addEventListener('input', updateModelPreview);
+    ['modelExtraPinturaEnabled', 'modelExtraLedEnabled', 'modelExtraArgollaEnabled', 'modelExtraOtroEnabled'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', () => {
+        updateExtrasVisibility();
+        updateModelPreview();
+      });
+    });
 
     const orderMonthInput = document.getElementById('orderMonthInput');
     const orderMonthAllBtn = document.getElementById('orderMonthAllBtn');
