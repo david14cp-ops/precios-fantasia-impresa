@@ -595,6 +595,19 @@
             </select>
           </div>
 
+          <!-- Embalaje / empaque -->
+          <div class="p-3.5 rounded-2xl bg-obsidian border border-white/10 space-y-3">
+            <label class="flex items-center gap-2.5 text-sm text-slate-200 cursor-pointer">
+              <input id="orderPackagingEnabled" type="checkbox" class="w-4 h-4 rounded accent-emerald-500">
+              <span>Embalaje / empaque</span>
+            </label>
+            <div id="orderPackagingField" class="hidden relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-semibold">$</span>
+              <input id="orderPackagingValue" type="number" inputmode="numeric" min="0" step="100" placeholder="0" aria-label="Costo de embalaje o empaque" class="w-full pl-8 pr-3 py-2.5 rounded-xl bg-surface border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-forest-400">
+            </div>
+            <p class="text-[11px] text-slate-400">Suma el costo de bolsa, caja, relleno o cinta al costo total y a cobrar del pedido.</p>
+          </div>
+
           <!-- Model Selector -->
           <div class="p-3.5 rounded-2xl bg-obsidian border border-white/10 space-y-3">
             <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Añadir modelos del catálogo</span>
@@ -1012,16 +1025,22 @@
       return parseMonthFromDateString(order.date) || getCurrentMonth();
     }
 
-    // Pedidos antiguos: asigna el mes de su fecha (o actual) y tipo de venta por defecto.
+    // Pedidos antiguos: asigna mes, tipo de venta y embalaje por defecto.
     function normalizeOrders() {
       let changed = false;
       const normalized = orders.map((o) => {
         if (!o || typeof o !== 'object') return o;
         const month = getOrderMonth(o);
         const saleInfo = getOrderSaleInfo(o.saleType);
-        if (o.month !== month || o.saleType !== saleInfo.saleType || o.multiplier !== saleInfo.multiplier) {
+        const packagingCost = Math.max(0, Number(o.packagingCost) || 0);
+        if (
+          o.month !== month ||
+          o.saleType !== saleInfo.saleType ||
+          o.multiplier !== saleInfo.multiplier ||
+          o.packagingCost !== packagingCost
+        ) {
           changed = true;
-          return { ...o, month, saleType: saleInfo.saleType, multiplier: saleInfo.multiplier };
+          return { ...o, month, saleType: saleInfo.saleType, multiplier: saleInfo.multiplier, packagingCost };
         }
         return o;
       });
@@ -1791,6 +1810,7 @@
       listEl.innerHTML = filtered.map((o) => {
         const isDelivered = o.status === 'Entregado';
         const saleInfo = getOrderSaleInfo(o.saleType);
+        const packagingCost = Math.max(0, Number(o.packagingCost) || 0);
         const statusBtnClass = isDelivered
           ? 'bg-forest-500/20 text-forest-400 border-forest-500/30'
           : 'bg-amber-500/15 text-amber-300 border-amber-500/30';
@@ -1826,6 +1846,13 @@
             <div class="bg-obsidian rounded-xl px-3.5 py-2.5 border border-white/5 space-y-1">
               ${itemsHtml}
             </div>
+
+            ${packagingCost > 0 ? `
+            <div class="flex items-center justify-between gap-2 mt-2.5 px-1 text-xs">
+              <span class="text-slate-400">Embalaje / empaque:</span>
+              <span class="font-bold text-slate-200">${formatCOP(packagingCost)}</span>
+            </div>
+            ` : ''}
 
             ${o.notes ? `<p class="text-xs text-slate-400 mt-2.5 italic">“${escapeHtml(o.notes)}”</p>` : ''}
 
@@ -1876,6 +1903,19 @@
       return getOrderSaleInfo(select ? select.value : 'detal');
     }
 
+    function updateOrderPackagingVisibility() {
+      const checkbox = document.getElementById('orderPackagingEnabled');
+      const field = document.getElementById('orderPackagingField');
+      if (checkbox && field) field.classList.toggle('hidden', !checkbox.checked);
+    }
+
+    function getCurrentOrderPackagingCost() {
+      const checkbox = document.getElementById('orderPackagingEnabled');
+      const valueInput = document.getElementById('orderPackagingValue');
+      if (!checkbox || !valueInput || !checkbox.checked) return 0;
+      return Math.max(0, Number(valueInput.value) || 0);
+    }
+
     function recalcDraftOrderPrices() {
       const saleInfo = getCurrentOrderSaleInfo();
       draftOrderItems.forEach((item) => {
@@ -1900,6 +1940,7 @@
       document.getElementById('orderForm').reset();
       document.getElementById('orderSaleType').value = 'detal';
       draftOrderItems = [];
+      updateOrderPackagingVisibility();
 
       const select = document.getElementById('orderModelSelect');
       select.innerHTML = models.map((m) =>
@@ -1981,8 +2022,9 @@
         }).join('');
       }
 
-      const totalCost = draftOrderItems.reduce((s, i) => s + i.cost * i.qty, 0);
-      const totalPrice = draftOrderItems.reduce((s, i) => s + i.price * i.qty, 0);
+      const packagingCost = getCurrentOrderPackagingCost();
+      const totalCost = draftOrderItems.reduce((s, i) => s + i.cost * i.qty, 0) + packagingCost;
+      const totalPrice = draftOrderItems.reduce((s, i) => s + i.price * i.qty, 0) + packagingCost;
       const totalProfit = totalPrice - totalCost;
 
       document.getElementById('orderTotalCost').textContent = formatCOP(totalCost);
@@ -2003,8 +2045,9 @@
 
       recalcDraftOrderPrices();
       const saleInfo = getCurrentOrderSaleInfo();
-      const totalCost = draftOrderItems.reduce((s, i) => s + i.cost * i.qty, 0);
-      const totalPrice = draftOrderItems.reduce((s, i) => s + i.price * i.qty, 0);
+      const packagingCost = getCurrentOrderPackagingCost();
+      const totalCost = draftOrderItems.reduce((s, i) => s + i.cost * i.qty, 0) + packagingCost;
+      const totalPrice = draftOrderItems.reduce((s, i) => s + i.price * i.qty, 0) + packagingCost;
       const now = new Date();
       const dateStr = now.toLocaleDateString('es-CO', {
         day: '2-digit',
@@ -2021,6 +2064,7 @@
         createdAt: now.toISOString(),
         saleType: saleInfo.saleType,
         multiplier: saleInfo.multiplier,
+        packagingCost,
         notes,
         status: 'Pendiente',
         items: draftOrderItems.map((i) => ({ ...i })),
@@ -2061,6 +2105,10 @@
         ``
       ];
 
+      const packagingCost = Math.max(0, Number(order.packagingCost) || 0);
+      if (packagingCost > 0) {
+        lines.push(`Embalaje / empaque: ${formatCOP(packagingCost)}`);
+      }
       if (order.notes) {
         lines.push(`Nota: ${order.notes}`);
       }
@@ -2155,6 +2203,13 @@
     document.getElementById('modelPrintHours').addEventListener('input', updateModelPreview);
     document.getElementById('modelPrintMinutes').addEventListener('input', updateModelPreview);
     document.getElementById('orderSaleType').addEventListener('change', () => {
+      renderDraftOrderItems();
+    });
+    document.getElementById('orderPackagingEnabled').addEventListener('change', () => {
+      updateOrderPackagingVisibility();
+      renderDraftOrderItems();
+    });
+    document.getElementById('orderPackagingValue').addEventListener('input', () => {
       renderDraftOrderItems();
     });
     document.getElementById('modelExtraPinturaValue').addEventListener('input', updateModelPreview);
